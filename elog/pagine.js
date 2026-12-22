@@ -72,13 +72,45 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
 `;
   }
 
-  /* ---- pagina iniziale ---- */
+  /* ---- pagina iniziale: barra in alto, albero dei logbook a sinistra (resta in vista mentre si scorre) ---- */
+  const CASA = `<style>
+body.cl-casa { padding: 0; }
+.cl-barra { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 8px 24px; background: linear-gradient(to right, var(--surface) 30%, transparent 75%), var(--crystalab-lattice-header) right center / 120px 69px repeat-x, var(--surface); border-bottom: 2px solid var(--brand); }
+.cl-barra .crystalab-brand { display: inline-flex; align-items: center; gap: 12px; font-size: 19px; line-height: 1.25; font-weight: 700; color: var(--brand-ink); text-decoration: none; }
+.cl-barra .crystalab-brand img { display: block; width: 40px; height: 40px; border-radius: 8px; }
+.cl-barra .crystalab-brand small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.cl-barra .crystalab-brand:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+.cl-barra .cl-search-home { margin: 0; flex: 0 1 320px; }
+.cl-corpo { display: grid; grid-template-columns: 232px minmax(0, 900px); justify-content: center; align-items: start; gap: 32px; padding: 24px 24px 32px; }
+.cl-corpo .selframe { width: 100%; margin: 0; }
+.cl-corpo .cl-latest { width: auto; max-width: none; margin-left: 0; margin-right: 0; }
+.cl-albero { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; font-size: 14px; line-height: 1.35; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.cl-albero ul { list-style: none; margin: 0; padding: 0; }
+.cl-albero > ul > li + li { margin-top: 12px; }
+.cl-albero ul ul { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line-2); }
+.cl-albero span, .cl-albero a { display: block; padding: 3px 8px; overflow-wrap: anywhere; }
+.cl-albero span { font-weight: 700; color: var(--ink); }
+.cl-albero a, .cl-albero a:visited { color: var(--ink-2); border-radius: 6px; }
+.cl-albero a:hover { background: var(--brand-soft); color: var(--brand-ink); text-decoration: none; }
+.cl-albero a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+@media screen and (max-width: 860px) {
+  .cl-corpo { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .cl-albero { display: none; }
+  .cl-barra { position: static; flex-wrap: wrap; padding: 8px 16px; }
+  .cl-barra .cl-search-home { flex: 1 1 260px; }
+}
+@media print { .cl-albero { display: none; } .cl-barra { position: static; } }
+</style>`;
+  const alberello = nodi => '<ul>' + nodi.map(n => '<li>' + (n.gruppo ? `<span>${n.gruppo}</span>` + alberello(n.figli) : `<a href="${lbEnc(n.nome)}">${n.nome.replace(/&/g, '&amp;')}</a>`) + '</li>').join('\n') + '</ul>';
   function home(conti) {
-    let h = testa('ELOG Logbook Selection') + `<body>
-
+    let h = testa('ELOG Logbook Selection') + `<body class="cl-casa">
+${CASA}
+<header class="cl-barra"><div class="crystalab-welcome"><a class="crystalab-brand" href="https://crystalab.unife.it/" title="Sito Crystal Lab"><img src="crystalab-logo.png" width="48" height="48" alt="Logo Crystalab"><span>Crystalab Logbook<small>Ferrara &middot; UniFe &amp; INFN</small></span></a></div></header>
+<script defer src="/crystalab-polish-v109.js"></script>
+<div class="cl-corpo">
+<nav class="cl-albero" aria-label="Logbook">${alberello(ALBERO)}</nav>
+<main>
 <table class="selframe" cellspacing=0 align=center>
-<tr><td colspan=13 class="dlgtitle">
-<div class="crystalab-welcome"><a class="crystalab-brand" href="https://crystalab.unife.it/" title="Sito Crystal Lab"><img src="crystalab-logo.png" width="48" height="48" alt="Logo Crystalab"><span>Crystalab Logbook<small>Ferrara &middot; UniFe &amp; INFN</small></span></a><p>Seleziona il logbook a cui accedere.</p></div><script defer src="/crystalab-polish-v109.js"></script></td></tr>
 <tr>
 <th colspan=10 class="seltitle">Registro</th>
 <th class="seltitle">Elementi</th>
@@ -98,7 +130,7 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
       }
     };
     righe(ALBERO, 0);
-    return h + '</table>' + RECUPERO + '</body>\n</html>\n\n';
+    return h + '</table>\n</main></div>' + RECUPERO + '</body>\n</html>\n\n';
   }
 
   /* collegamento dell'email "password dimenticata": il codice sta dopo il #, cosi' non viaggia in rete */
