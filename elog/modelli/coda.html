@@ -1,0 +1,11 @@
+<script>
+/* Crystalab: alcune pagine (Importa, Importa CSV e la sua anteprima) non hanno il "testo di testa" e quindi
+   non caricavano lo script del tema. Qui, in fondo a ogni pagina, lo script viene caricato se manca.
+   ATTENZIONE: niente simbolo del dollaro in questo file (ELOG lo usa per le sostituzioni). */
+(function () {
+  if (document.querySelector('script[src*="crystalab-polish-"]')) return;
+  var s = document.createElement('script');
+  s.src = '/crystalab-polish-v109.js';
+  document.head.appendChild(s);
+})();
+</script>

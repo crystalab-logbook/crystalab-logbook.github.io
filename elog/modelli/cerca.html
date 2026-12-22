@@ -1,0 +1,500 @@
+<tr><td class="form1"><table><tr><td valign="top" class="form1">
+<b>Modo:</b><br><input type=radio id="full" name="mode" value="full"><label for="full">Mostra gli elementi completi&nbsp;&nbsp;</label><br>
+<input type=radio id="summary" name="mode" value="summary"><label for="summary">Solo sommario&nbsp;&nbsp;</label><br>
+<input type=radio id="threaded" name="mode" value="threaded" checked><label for="threaded">Mostra le discussioni&nbsp;&nbsp;</label>
+</td><td valign="top" class="form1"><b>Esporta in:</b><br><input type=radio id="CSV1" name="mode" value="CSV1"><label for="CSV1">CSV (separati con ",")&nbsp;&nbsp;</label><br>
+<input type=radio id="CSV2" name="mode" value="CSV2"><label for="CSV2">CSV (separati con ";")&nbsp;&nbsp;</label><br>
+<input type=radio id="CSV3" name="mode" value="CSV3"><label for="CSV3">CSV (separati con ";") + testo&nbsp;&nbsp;</label><br>
+<input type=radio id="XML" name="mode" value="XML"><label for="XML">XML&nbsp;&nbsp;</label><br>
+<input type=radio id="Raw" name="mode" value="Raw"><label for="Raw">Raw&nbsp;&nbsp;</label><br>
+</td>
+<td valign="top" class="form2"><b>Opzioni:</b><br><input type=hidden name="cl_attform" value=1><input type=checkbox id="attach" name="attach" value=1><label for="attach">Mostra gli allegati<br></label>
+<input type=checkbox id="printable" name="printable" value=1><label for="printable">Versione stampabile<br></label>
+<input type=hidden name="reverse" value=0>
+<input type=checkbox id="reverse" name="reverse" value=1><label for="reverse">Ordina inversamente<br></label>
+<input type=checkbox id=all name=all value=1><label for="all">Cerca in tutti i registri</label><br>
+Mostra <input type=text name=npp size=3 value=20> elementi per pagina</td></tr></table></td></tr>
+<tr><td class="form2"><b>Filtri:</b>&nbsp;&nbsp;<span class="selcomment">(I campi di testo sono considerati come <a href="http://dmoz.org/Computers/Programming/Languages/Regular_Expressions/">espressioni regolari</a>)</span><br><table width="100%" cellspacing=0>
+<tr><td class="attribname" nowrap width="10%">Data inserimento:</td><td class="attribvalue"><table width="100%" cellspacing=0 border=0>
+<tr><td width="1%">Inizio:<td><select name="ma">
+<option value="">
+<option value="1">January
+<option value="2">February
+<option value="3">March
+<option value="4">April
+<option value="5">May
+<option value="6">June
+<option value="7">July
+<option value="8">August
+<option value="9">September
+<option value="10">October
+<option value="11">November
+<option value="12">December
+</select>
+<select name="da"><option value="">
+<option value=1>1
+<option value=2>2
+<option value=3>3
+<option value=4>4
+<option value=5>5
+<option value=6>6
+<option value=7>7
+<option value=8>8
+<option value=9>9
+<option value=10>10
+<option value=11>11
+<option value=12>12
+<option value=13>13
+<option value=14>14
+<option value=15>15
+<option value=16>16
+<option value=17>17
+<option value=18>18
+<option value=19>19
+<option value=20>20
+<option value=21>21
+<option value=22>22
+<option value=23>23
+<option value=24>24
+<option value=25>25
+<option value=26>26
+<option value=27>27
+<option value=28>28
+<option value=29>29
+<option value=30>30
+<option value=31>31
+</select>
+&nbsp;Anno: <input type="text" size=5 maxlength=5 name="ya">
+<script language="javascript" type="text/javascript">
+<!--
+function opencal(i)
+{
+  window.open("cal.html?i="+i, "",
+  "top=280,left=350,width=340,height=330,dependent=yes,menubar=no,status=no,scrollbars=yes,location=no,resizable=yes");
+}
+
+  document.write("&nbsp;&nbsp;");
+  document.write("<a href=\"javascript:opencal('a')\">");
+  document.writeln("<img src=\"cal.png\" align=\"middle\" border=\"0\"alt=\"Seleziona una data\"></a>");
+//-->
+</script>&nbsp;&nbsp;
+&nbsp;&nbsp;<select name="ha">
+<option value="">
+<option value="0">00
+<option value="1">01
+<option value="2">02
+<option value="3">03
+<option value="4">04
+<option value="5">05
+<option value="6">06
+<option value="7">07
+<option value="8">08
+<option value="9">09
+<option value="10">10
+<option value="11">11
+<option value="12">12
+<option value="13">13
+<option value="14">14
+<option value="15">15
+<option value="16">16
+<option value="17">17
+<option value="18">18
+<option value="19">19
+<option value="20">20
+<option value="21">21
+<option value="22">22
+<option value="23">23
+</select>&nbsp;<b>:</b>&nbsp;
+<select name="na"><option value="">
+<option value=0>00
+<option value=1>01
+<option value=2>02
+<option value=3>03
+<option value=4>04
+<option value=5>05
+<option value=6>06
+<option value=7>07
+<option value=8>08
+<option value=9>09
+<option value=10>10
+<option value=11>11
+<option value=12>12
+<option value=13>13
+<option value=14>14
+<option value=15>15
+<option value=16>16
+<option value=17>17
+<option value=18>18
+<option value=19>19
+<option value=20>20
+<option value=21>21
+<option value=22>22
+<option value=23>23
+<option value=24>24
+<option value=25>25
+<option value=26>26
+<option value=27>27
+<option value=28>28
+<option value=29>29
+<option value=30>30
+<option value=31>31
+<option value=32>32
+<option value=33>33
+<option value=34>34
+<option value=35>35
+<option value=36>36
+<option value=37>37
+<option value=38>38
+<option value=39>39
+<option value=40>40
+<option value=41>41
+<option value=42>42
+<option value=43>43
+<option value=44>44
+<option value=45>45
+<option value=46>46
+<option value=47>47
+<option value=48>48
+<option value=49>49
+<option value=50>50
+<option value=51>51
+<option value=52>52
+<option value=53>53
+<option value=54>54
+<option value=55>55
+<option value=56>56
+<option value=57>57
+<option value=58>58
+<option value=59>59
+</select>&nbsp;<b>:</b>&nbsp;
+<select name="ca"><option value="">
+<option value=0>00
+<option value=1>01
+<option value=2>02
+<option value=3>03
+<option value=4>04
+<option value=5>05
+<option value=6>06
+<option value=7>07
+<option value=8>08
+<option value=9>09
+<option value=10>10
+<option value=11>11
+<option value=12>12
+<option value=13>13
+<option value=14>14
+<option value=15>15
+<option value=16>16
+<option value=17>17
+<option value=18>18
+<option value=19>19
+<option value=20>20
+<option value=21>21
+<option value=22>22
+<option value=23>23
+<option value=24>24
+<option value=25>25
+<option value=26>26
+<option value=27>27
+<option value=28>28
+<option value=29>29
+<option value=30>30
+<option value=31>31
+<option value=32>32
+<option value=33>33
+<option value=34>34
+<option value=35>35
+<option value=36>36
+<option value=37>37
+<option value=38>38
+<option value=39>39
+<option value=40>40
+<option value=41>41
+<option value=42>42
+<option value=43>43
+<option value=44>44
+<option value=45>45
+<option value=46>46
+<option value=47>47
+<option value=48>48
+<option value=49>49
+<option value=50>50
+<option value=51>51
+<option value=52>52
+<option value=53>53
+<option value=54>54
+<option value=55>55
+<option value=56>56
+<option value=57>57
+<option value=58>58
+<option value=59>59
+</select>
+
+<script language="javascript" type="text/javascript">
+<!--
+function settime_a()
+{
+  var d = new Date();
+  document.form1.da.value = d.getDate();
+  document.form1.ma.value = d.getMonth()+1;
+  year = d.getYear();
+  if (year < 1900)
+     year += 1900;
+  document.form1.ya.value = year;
+  document.form1.ha.value = d.getHours();
+  document.form1.na.value = d.getMinutes();
+  document.form1.ca.value = d.getSeconds();
+}
+
+  document.write("&nbsp;&nbsp;");
+  document.write("<a href=\"javascript:settime_a()\">");
+  document.writeln("<img src=\"clock.png\" align=\"middle\" border=\"0\" alt=\"Inserisci l'ora corrente\"></a>");
+//-->
+</script>
+&nbsp;&nbsp;/&nbsp;&nbsp;Mostra l'ultimo:&nbsp;<select name=last>
+<option value="">
+<option value=1>Giorno
+<option value=3>3 giorni
+<option value=7>Settimana
+<option value=31>Mese
+<option value=92>3 Mesi
+<option value=182>6 Mesi
+<option value=365>Anno
+</select> 
+</td></tr>
+<tr><td width="1%">Fine:<td><select name="mb">
+<option value="">
+<option value="1">January
+<option value="2">February
+<option value="3">March
+<option value="4">April
+<option value="5">May
+<option value="6">June
+<option value="7">July
+<option value="8">August
+<option value="9">September
+<option value="10">October
+<option value="11">November
+<option value="12">December
+</select>
+<select name="db"><option value="">
+<option value=1>1
+<option value=2>2
+<option value=3>3
+<option value=4>4
+<option value=5>5
+<option value=6>6
+<option value=7>7
+<option value=8>8
+<option value=9>9
+<option value=10>10
+<option value=11>11
+<option value=12>12
+<option value=13>13
+<option value=14>14
+<option value=15>15
+<option value=16>16
+<option value=17>17
+<option value=18>18
+<option value=19>19
+<option value=20>20
+<option value=21>21
+<option value=22>22
+<option value=23>23
+<option value=24>24
+<option value=25>25
+<option value=26>26
+<option value=27>27
+<option value=28>28
+<option value=29>29
+<option value=30>30
+<option value=31>31
+</select>
+&nbsp;Anno: <input type="text" size=5 maxlength=5 name="yb">
+<script language="javascript" type="text/javascript">
+<!--
+function opencal(i)
+{
+  window.open("cal.html?i="+i, "",
+  "top=280,left=350,width=340,height=330,dependent=yes,menubar=no,status=no,scrollbars=yes,location=no,resizable=yes");
+}
+
+  document.write("&nbsp;&nbsp;");
+  document.write("<a href=\"javascript:opencal('b')\">");
+  document.writeln("<img src=\"cal.png\" align=\"middle\" border=\"0\"alt=\"Seleziona una data\"></a>");
+//-->
+</script>&nbsp;&nbsp;
+&nbsp;&nbsp;<select name="hb">
+<option value="">
+<option value="0">00
+<option value="1">01
+<option value="2">02
+<option value="3">03
+<option value="4">04
+<option value="5">05
+<option value="6">06
+<option value="7">07
+<option value="8">08
+<option value="9">09
+<option value="10">10
+<option value="11">11
+<option value="12">12
+<option value="13">13
+<option value="14">14
+<option value="15">15
+<option value="16">16
+<option value="17">17
+<option value="18">18
+<option value="19">19
+<option value="20">20
+<option value="21">21
+<option value="22">22
+<option value="23">23
+</select>&nbsp;<b>:</b>&nbsp;
+<select name="nb"><option value="">
+<option value=0>00
+<option value=1>01
+<option value=2>02
+<option value=3>03
+<option value=4>04
+<option value=5>05
+<option value=6>06
+<option value=7>07
+<option value=8>08
+<option value=9>09
+<option value=10>10
+<option value=11>11
+<option value=12>12
+<option value=13>13
+<option value=14>14
+<option value=15>15
+<option value=16>16
+<option value=17>17
+<option value=18>18
+<option value=19>19
+<option value=20>20
+<option value=21>21
+<option value=22>22
+<option value=23>23
+<option value=24>24
+<option value=25>25
+<option value=26>26
+<option value=27>27
+<option value=28>28
+<option value=29>29
+<option value=30>30
+<option value=31>31
+<option value=32>32
+<option value=33>33
+<option value=34>34
+<option value=35>35
+<option value=36>36
+<option value=37>37
+<option value=38>38
+<option value=39>39
+<option value=40>40
+<option value=41>41
+<option value=42>42
+<option value=43>43
+<option value=44>44
+<option value=45>45
+<option value=46>46
+<option value=47>47
+<option value=48>48
+<option value=49>49
+<option value=50>50
+<option value=51>51
+<option value=52>52
+<option value=53>53
+<option value=54>54
+<option value=55>55
+<option value=56>56
+<option value=57>57
+<option value=58>58
+<option value=59>59
+</select>&nbsp;<b>:</b>&nbsp;
+<select name="cb"><option value="">
+<option value=0>00
+<option value=1>01
+<option value=2>02
+<option value=3>03
+<option value=4>04
+<option value=5>05
+<option value=6>06
+<option value=7>07
+<option value=8>08
+<option value=9>09
+<option value=10>10
+<option value=11>11
+<option value=12>12
+<option value=13>13
+<option value=14>14
+<option value=15>15
+<option value=16>16
+<option value=17>17
+<option value=18>18
+<option value=19>19
+<option value=20>20
+<option value=21>21
+<option value=22>22
+<option value=23>23
+<option value=24>24
+<option value=25>25
+<option value=26>26
+<option value=27>27
+<option value=28>28
+<option value=29>29
+<option value=30>30
+<option value=31>31
+<option value=32>32
+<option value=33>33
+<option value=34>34
+<option value=35>35
+<option value=36>36
+<option value=37>37
+<option value=38>38
+<option value=39>39
+<option value=40>40
+<option value=41>41
+<option value=42>42
+<option value=43>43
+<option value=44>44
+<option value=45>45
+<option value=46>46
+<option value=47>47
+<option value=48>48
+<option value=49>49
+<option value=50>50
+<option value=51>51
+<option value=52>52
+<option value=53>53
+<option value=54>54
+<option value=55>55
+<option value=56>56
+<option value=57>57
+<option value=58>58
+<option value=59>59
+</select>
+
+<script language="javascript" type="text/javascript">
+<!--
+function settime_b()
+{
+  var d = new Date();
+  document.form1.db.value = d.getDate();
+  document.form1.mb.value = d.getMonth()+1;
+  year = d.getYear();
+  if (year < 1900)
+     year += 1900;
+  document.form1.yb.value = year;
+  document.form1.hb.value = d.getHours();
+  document.form1.nb.value = d.getMinutes();
+  document.form1.cb.value = d.getSeconds();
+}
+
+  document.write("&nbsp;&nbsp;");
+  document.write("<a href=\"javascript:settime_b()\">");
+  document.writeln("<img src=\"clock.png\" align=\"middle\" border=\"0\" alt=\"Inserisci l'ora corrente\"></a>");
+//-->
+</script>
+</td></tr></table></td></tr>

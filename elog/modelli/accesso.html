@@ -1,0 +1,56 @@
+<body OnLoad="document.form1.uname.focus();">
+<form name="form1" id="form1" method="POST" action="./" enctype="multipart/form-data">
+
+<input type=hidden name=redir value="">
+<table class="login_frame" cellspacing=0 align=center><tr><td class="login_title">Inserisci i dati per l'accesso</td></tr>
+<tr><td class="login_form">
+<span class="overlay_wrapper">
+<label for="uname" id="uname" class="overlabel">Nome utente</label>
+<input type="text" class="login_input" name="uname" value="" title="Nome utente" onInput="document.getElementById('uname').style.display='none';">
+</span></td></tr>
+<tr><td class="login_form">
+<span class="overlay_wrapper">
+<label for="upassword" id="upassword" class="overlabel">Password</label>
+<input type="password" class="login_input" name="upassword" onInput="document.getElementById('upassword').style.display='none';">
+</span></td></tr>
+<tr><td align=center class="login_form"><input type=checkbox checked name=remember value=1>
+Resta collegato su questo computer
+per i prossimi 41 giorni o finché non esco</td></tr>
+<tr><td align=center class="login_form">
+<a href="?cmd=Dimenticata">Dimenticata la password?</a><br><a href="?cmd=Crea+nuovo+utente">Registrati come nuovo utente</a></td></tr></td></tr>
+<tr><td align=center class="login_form_bottom"><input type="submit" class="login_submit" value="Invia"></td></tr></table>
+<style>
+/* v3 (Opus 32 #1): scritte "Nome utente"/"Password" nascoste anche sui campi riempiti dal browser; regole separate, perché un selettore sconosciuto annulla tutta la regola */
+.overlay_wrapper:has(input:-webkit-autofill) .overlabel { display: none !important; }
+.overlay_wrapper:has(input:autofill) .overlabel { display: none !important; }
+@keyframes clAutofill { from { opacity: 1; } to { opacity: 1; } }
+input:-webkit-autofill { animation-name: clAutofill; animation-duration: 0.01s; }
+</style>
+<script>
+(function(){ if(!document.querySelector('meta[name="viewport"]')){ var m=document.createElement('meta'); m.name='viewport'; m.content='width=device-width, initial-scale=1'; document.head.appendChild(m); } })();
+</script>
+<script>
+/* v2 (Opus 31 #5): ELOG mette nelle etichette di accesso for="uname"/"upassword", cioè l'etichetta stessa, e il campo
+   password non ha nome per i lettori di schermo; quando il browser riempie da solo i campi, le scritte restavano sopra
+   il testo. Qui le etichette puntano ai campi e spariscono appena un campo ha un valore. */
+(function () {
+  function sistema() {
+    ['uname', 'upassword'].forEach(function (n) {
+      var lab = document.getElementById(n), inp = document.querySelector('input[name="' + n + '"]');
+      if (!lab || !inp || lab.tagName !== 'LABEL') return;
+      if (!inp.id) inp.id = 'cl-' + n;
+      lab.htmlFor = inp.id;
+      if (!inp.getAttribute('aria-label')) inp.setAttribute('aria-label', (lab.textContent || '').trim());
+      /* v3 (Opus 32 #1): Chrome/Edge riempiono i campi senza mettere il valore in inp.value finché non si tocca la pagina */
+      var auto = function () { var r = false; try { r = inp.matches(':-webkit-autofill'); } catch (e) {} try { r = r || inp.matches(':autofill'); } catch (e) {} return r; };
+      /* v4 (Codex 46 #6): l'etichetta torna quando il campo viene svuotato (ELOG la nasconde a ogni input) */
+      var nascondi = function () { lab.style.display = (inp.value || auto()) ? 'none' : ''; };
+      nascondi();
+      ['input', 'change', 'animationstart', 'focus'].forEach(function (e) { inp.addEventListener(e, nascondi); });
+      setTimeout(nascondi, 300); setTimeout(nascondi, 1500);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sistema); else sistema();
+})();
+</script>
+</form></body></html>

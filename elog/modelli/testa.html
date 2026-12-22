@@ -1,0 +1,230 @@
+<script>
+/* Il motore del logbook vive nel browser. Se vengono cancellati i dati del sito mentre una pagina e' aperta, qui si riaccende da solo:
+   altrimenti il modulo (anche nome e password) andrebbe al sito, che non sa cosa farne. */
+(function () {
+  var sw = navigator.serviceWorker; if (!sw || window.crystalabMotore) return; window.crystalabMotore = true;
+  var corsa = null;
+  function riaccendi() {
+    if (sw.controller) return Promise.resolve();
+    return corsa || (corsa = new Promise(function (ok, ko) {
+      sw.addEventListener('controllerchange', function () { ok(); }, { once: true });
+      sw.register('/elog-sw.js', { scope: '/', updateViaCache: 'none' }).then(function () { return sw.ready; }).then(function (r) { if (!sw.controller) r.active.postMessage('riprendi'); }).catch(ko);
+      setTimeout(ko, 15000);
+    }).finally(function () { corsa = null; }));
+  }
+  ['focus', 'pointerdown', 'keydown'].forEach(function (k) { window.addEventListener(k, function () { if (!sw.controller) riaccendi().catch(function () {}); }, true); });
+  window.addEventListener('submit', function (e) {
+    if (sw.controller) return;
+    var f = e.target, b = e.submitter; e.preventDefault(); e.stopImmediatePropagation();
+    riaccendi().then(function () { if (f.requestSubmit) f.requestSubmit(b || undefined); else f.submit(); }, function () { alert('Il logbook non risponde: controlla la connessione e riprova.'); });
+  }, true);
+  /* "Indietro" ripresenta la pagina com'era: se non e' un modulo si ricarica, cosi' e' aggiornata (e dopo Esci non resta leggibile) */
+  window.addEventListener('pageshow', function (e) { if (e.persisted && !document.querySelector('form[method="POST" i]')) location.reload(); });
+})();
+</script>
+<script>
+/* Crystalab: ELOG rifiuta i file con , ; + = nel nome ("contains invalid character").
+   Qui il nome viene corretto da solo prima dell'invio (i caratteri vietati diventano "-"). */
+(function () {
+  if (window.crystalabSafeNames) return; window.crystalabSafeNames = true;
+  /* le lettere accentate ELOG le trasforma in "__": qui diventano la lettera semplice (à -> a) */
+  /* parentesi, $ e apici: ELOG li cambia in "_" solo nel comando che crea la miniatura, che così non trova
+     il file ("Impossibile creare l'anteprima"). Le parentesi si tolgono: "foto (1).png" -> "foto 1.png" */
+  var BAD = /[,;+=(){}$`'"]|[^\x00-\x7f]/g;
+  function safe(n) {
+    n = String(n);
+    try { n = n.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) {}
+    n = n.replace(/[(){}]/g, '').replace(/[$`'"]/g, '_').replace(/[,;+=]/g, '-').replace(/[^\x00-\x7f]/g, '_');
+    /* nomi lunghissimi mandano in crisi ELOG (miniature): al massimo 100 caratteri, estensione compresa */
+    if (n.length > 100) {
+      var dot = n.lastIndexOf('.'), ext = (dot > 0 && n.length - dot <= 12) ? n.slice(dot) : '';
+      n = n.slice(0, 100 - ext.length) + ext;
+    }
+    return n;
+  }
+  var orig = FormData.prototype.append;
+  FormData.prototype.append = function (name, value, filename) {
+    if (name === 'attfile' && value && typeof value === 'object' && 'size' in value) {
+      var fn = filename || value.name || 'file';
+      return orig.call(this, name, value, safe(fn));
+    }
+    return orig.apply(this, arguments);
+  };
+  /* ELOG rifiuta le richieste oltre 10 MB ("Max content length"), ma solo dopo averle ricevute tutte e con un
+     messaggio in byte e in inglese. Qui l'avviso arriva subito, prima di caricare. */
+  var MAXMB = 25;
+  /* scaricare un allegato: il browser chiederebbe il file direttamente al sito, dove non c'e'. Qui lo si prende dal logbook */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[download]');
+    if (!a || e.defaultPrevented || a.origin !== location.origin || !/^http/.test(a.protocol) || !/\/\d{6}_\d{6}[\/_]/.test(a.pathname)) return;
+    e.preventDefault();
+    fetch(a.href, { credentials: 'same-origin' }).then(function (r) {
+      if (r.status === 404) throw 0;
+      if (!r.ok || /text\/html/.test(r.headers.get('Content-Type') || '')) throw 1;
+      return r.blob();
+    }).then(function (b) {
+      var l = document.createElement('a'), u = URL.createObjectURL(b); l.href = u; l.download = a.getAttribute('download') || '';
+      document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    }).catch(function (x) { alert(x === 0 ? 'Questo file non esiste: forse è stato eliminato.' : 'Non sono riuscito a scaricare il file. Controlla la connessione, o di essere ancora collegato, e riprova.'); });
+  });
+  function tooBig(files, conTesto) {
+    /* i file trascinati insieme partono in un'unica richiesta: conta anche il totale.
+       v30: un file scelto con "Sfoglia" parte con tutto il modulo, testo della voce compreso: conta anche quello */
+    var tot = 0, riserva = 20000;
+    if (conTesto) try { riserva += new Blob([window.CKEDITOR && CKEDITOR.instances.Text ? CKEDITOR.instances.Text.getData() : ((document.forms.form1 && document.forms.form1.elements.Text) || {}).value || '']).size; } catch (e) {}
+    for (var q = 0; q < files.length; q++) tot += files[q].size;
+    /* (Codex 87 #6) un file vuoto viene rifiutato da ELOG insieme a tutto il gruppo: lo si dice prima di caricare */
+    for (var z = 0; z < files.length; z++) if (files[z].size === 0) {
+      alert('Il file "' + files[z].name + '" \u00e8 vuoto (0 byte) e il logbook non lo accetta.\n' +
+            (files.length > 1 ? 'Nessuno dei ' + files.length + ' file \u00e8 stato caricato: togli quello vuoto e riprova.' : 'Controlla che lo strumento o il programma lo abbia salvato per intero.'));
+      return true;
+    }
+    /* Crystalab (Codex 82 #5): il messaggio distingue un file solo, un file che supera il limite con il testo della voce
+       e pi\u00f9 file insieme ("I 1 file scelti... caricali in pi\u00f9 volte" non aveva senso per un file solo) */
+    var mb = function (x) { return (x / 1048576).toFixed(1).replace('.', ','); };
+    /* (Codex 83 #5) prima ogni file da solo: se uno supera il limite, caricarli in pi\u00f9 volte non serve */
+    for (var k = 0; k < files.length; k++) {
+      if (files[k].size > MAXMB * 1024 * 1024 - 20000) {
+        alert('Il file "' + files[k].name + '" pesa ' + mb(files[k].size) +
+              ' MB: il logbook accetta allegati fino a ' + MAXMB + ' MB.\nRiducilo (o dividilo) e riprova.');
+        return true;
+      }
+    }
+    if (files.length > 1 && tot > MAXMB * 1024 * 1024 - riserva) {
+      alert('I ' + files.length + ' file scelti insieme pesano ' + mb(tot) +
+            ' MB: in una volta il logbook accetta fino a ' + MAXMB + ' MB.\nCaricali in pi\u00f9 volte.');
+      return true;
+    }
+    if (files.length === 1 && tot > MAXMB * 1024 * 1024 - riserva) {
+      alert('Il file "' + files[0].name + '" (' + mb(files[0].size) + ' MB) insieme al testo della voce supera i ' + MAXMB +
+            ' MB che il logbook accetta in una volta.\nSalva prima la voce, poi aggiungi il file trascinandolo (parte da solo), oppure riducilo.');
+      return true;
+    }
+    return false;
+  }
+  document.addEventListener('drop', function (ev) {
+    var dt = ev.dataTransfer;
+    if (dt && dt.files && dt.files.length && tooBig(dt.files)) { ev.preventDefault(); ev.stopPropagation(); }
+  }, true);
+  document.addEventListener('change', function (ev) {
+    var inp = ev.target;
+    if (!inp || inp.type !== 'file' || !inp.files || !inp.files.length) return;
+    if (tooBig(inp.files, true)) { try { inp.value = ''; } catch (e) {} ev.stopPropagation(); return; }
+    var need = false, i;
+    for (i = 0; i < inp.files.length; i++) { BAD.lastIndex = 0; if (BAD.test(inp.files[i].name) || inp.files[i].name.length > 100) need = true; } BAD.lastIndex = 0;
+    if (!need) return;
+    try {
+      var dt = new DataTransfer();
+      for (i = 0; i < inp.files.length; i++) {
+        var f = inp.files[i];
+        dt.items.add(new File([f], safe(f.name), { type: f.type, lastModified: f.lastModified }));
+      }
+      inp.files = dt.files;
+    } catch (e) {}
+  }, true);
+})();
+</script>
+<script>
+(function(){ if(!document.querySelector('meta[name="viewport"]')){ var m=document.createElement('meta'); m.name='viewport'; m.content='width=device-width, initial-scale=1'; document.head.appendChild(m); } })();
+</script>
+<style id="elog-quote-palette">
+/* Crystalab quote palette: also override ELOG's legacy inline HTML colours. */
+:is(table.quotetable, table[border="1"][align="center"]:has(> tbody > tr > td[style*="#486090" i]), table[style*="#486090" i], table[style*="rgb(72, 96, 144)" i], table[style*="rgb(72,96,144)" i], table[border="1"][align="left"]:has(> tbody > tr > td[bgcolor="#486090" i])) {
+  width:98%; margin:16px auto; border-collapse:collapse;
+  border:1px solid #d9cfc1 !important; border-left:3px solid #1f8a4c !important;
+  background:transparent !important;
+}
+:is(table.quotetable, table[border="1"][align="center"]:has(> tbody > tr > td[style*="#486090" i]), table[style*="#486090" i], table[style*="rgb(72, 96, 144)" i], table[style*="rgb(72,96,144)" i], table[border="1"][align="left"]:has(> tbody > tr > td[bgcolor="#486090" i])) > tbody > tr > td {
+  background:#efe9e0 !important; color:#221d17 !important;
+  border:0 !important; border-radius:0; padding:12px 16px !important;
+}
+:is(table.quotetable, table[border="1"][align="center"]:has(> tbody > tr > td[style*="#486090" i]), table[style*="#486090" i], table[style*="rgb(72, 96, 144)" i], table[style*="rgb(72,96,144)" i], table[border="1"][align="left"]:has(> tbody > tr > td[bgcolor="#486090" i])) > tbody > tr:first-child > td {
+  background:#dcebdd !important; color:#216235 !important;
+  border-bottom:1px solid #d9cfc1 !important; padding:8px 16px !important; font-weight:600;
+}
+:is(table.quotetable, table[border="1"][align="center"]:has(> tbody > tr > td[style*="#486090" i]), table[style*="#486090" i], table[style*="rgb(72, 96, 144)" i], table[style*="rgb(72,96,144)" i], table[border="1"][align="left"]:has(> tbody > tr > td[bgcolor="#486090" i])) > tbody > tr:first-child > td > font {
+  color:inherit !important;
+}
+
+</style>
+<script>
+/* ELOG uncached page: palette also works with cached editor assets. */
+if (window.CKEDITOR) { CKEDITOR.addCss("/* Crystalab quote palette: also override ELOG's legacy inline HTML colours. */\n:is(table.quotetable, table[border=\"1\"][align=\"center\"]:has(> tbody > tr > td[style*=\"#486090\" i]), table[style*=\"#486090\" i], table[style*=\"rgb(72, 96, 144)\" i], table[style*=\"rgb(72,96,144)\" i], table[border=\"1\"][align=\"left\"]:has(> tbody > tr > td[bgcolor=\"#486090\" i])) {\n  width:98%; margin:16px auto; border-collapse:collapse;\n  border:1px solid #d9cfc1 !important; border-left:3px solid #1f8a4c !important;\n  background:transparent !important;\n}\n:is(table.quotetable, table[border=\"1\"][align=\"center\"]:has(> tbody > tr > td[style*=\"#486090\" i]), table[style*=\"#486090\" i], table[style*=\"rgb(72, 96, 144)\" i], table[style*=\"rgb(72,96,144)\" i], table[border=\"1\"][align=\"left\"]:has(> tbody > tr > td[bgcolor=\"#486090\" i])) > tbody > tr > td {\n  background:#efe9e0 !important; color:#221d17 !important;\n  border:0 !important; border-radius:0; padding:12px 16px !important;\n}\n:is(table.quotetable, table[border=\"1\"][align=\"center\"]:has(> tbody > tr > td[style*=\"#486090\" i]), table[style*=\"#486090\" i], table[style*=\"rgb(72, 96, 144)\" i], table[style*=\"rgb(72,96,144)\" i], table[border=\"1\"][align=\"left\"]:has(> tbody > tr > td[bgcolor=\"#486090\" i])) > tbody > tr:first-child > td {\n  background:#dcebdd !important; color:#216235 !important;\n  border-bottom:1px solid #d9cfc1 !important; padding:8px 16px !important; font-weight:600;\n}\n:is(table.quotetable, table[border=\"1\"][align=\"center\"]:has(> tbody > tr > td[style*=\"#486090\" i]), table[style*=\"#486090\" i], table[style*=\"rgb(72, 96, 144)\" i], table[style*=\"rgb(72,96,144)\" i], table[border=\"1\"][align=\"left\"]:has(> tbody > tr > td[bgcolor=\"#486090\" i])) > tbody > tr:first-child > td > font {\n  color:inherit !important;\n}\n"); }
+</script>
+<script>
+/* editor su telefono: testo a 16px (iOS non ingrandisce) e immagini/tabelle mai più larghe dello schermo */
+if (window.CKEDITOR) { CKEDITOR.addCss("img{max-width:100%;height:auto}@media (max-width:720px){body{font-size:16px}table{max-width:100%}}"); }
+</script>
+
+<script>
+/* Formule nell'editor: il pulsante "Inserisci equazione" usava il servizio esterno CodeCogs, che non funziona più.
+   Qui, prima che l'editor nasca, il suo posto viene dato al componente MathJax di CKEditor, con la libreria
+   MathJax 2.7.9 installata su questo server (/mathjax/). Niente viene scaricato da internet. */
+if (window.CKEDITOR && !CKEDITOR.crystalabMath) {
+  CKEDITOR.crystalabMath = true;
+  CKEDITOR.on('instanceCreated', function (ev) {
+    ev.editor.on('configLoaded', function () {
+      var c = ev.editor.config;
+      c.extraPlugins = String(c.extraPlugins || '').split(',').filter(function (p) { return p && p !== 'eqneditor'; }).concat(['mathjax']).join(',');
+      c.mathJaxLib = '/mathjax/MathJax.js?config=TeX-AMS_HTML';
+      (c.toolbar || []).forEach(function (g) { if (g && g.items) g.items = g.items.map(function (i) { return i === 'EqnEditor' ? 'Mathjax' : i; }); });
+    });
+  });
+}
+</script>
+<script defer src="/crystalab-polish-v109.js"></script>
+<style id="crystalab-no-resubmit">
+/* "Reinvia come nuovo elemento" in ELOG 3.1.6 taglia il testo delle risposte collegate: nascosto */
+input[name="resubmit"], label[for="resubmit"] { display: none !important; }
+</style>
+<style id="crystalab-tablet">
+/* fra 720 e 1000 px (tablet): l'elenco non deve scorrere di lato */
+@media screen and (max-width: 1000px) {
+  tr.cl-row > td.cl-c-subject { min-width: 150px; }
+  tr.cl-row > td.cl-c-author, tr.cl-row > td.cl-c-data, tr.cl-row > td.cl-c-campione { white-space: normal; }
+}
+</style>
+<style id="crystalab-mobile2">
+/* Crystalab mobile 2: su telefono etichetta sopra e campo a tutta larghezza (niente compressione) */
+@media screen and (max-width: 720px) {
+  tr:has(> td.attribname) { display: block; }
+  td.attribname {
+    display: block; width: auto !important; border-right: 0;
+    padding: 12px 16px 2px; font-size: 11px; font-weight: 700;
+    letter-spacing: .04em; color: var(--ink-3); background: var(--surface);
+  }
+  td.attribvalue {
+    display: block; width: auto !important;
+    padding: 2px 16px 14px; background: var(--surface);
+  }
+  td.attribname .selcomment, td.attribname .selcomment b {
+    font-weight: 400; color: var(--ink-3); text-transform: none; letter-spacing: 0;
+  }
+  td.attribvalue input[type="text"], td.attribvalue input[type="password"],
+  td.attribvalue select, td.attribvalue textarea {
+    width: 100% !important; max-width: 100%; box-sizing: border-box;
+    font-size: 16px; padding: 8px 10px;
+  }
+  .messageframe { padding: 16px !important; font-size: 15px; line-height: 1.5; }
+  /* pagina Cerca: i selettori di data (mese, giorno, anno, ora) stanno in una tabellina su una riga sola;
+     a tutta larghezza ciascuno, la pagina diventava larga 3400 px. Qui restano piccoli e vanno a capo */
+  td.attribvalue table { width: auto !important; max-width: 100%; }
+  td.attribvalue table td { white-space: normal !important; }
+  td.attribvalue table select, td.attribvalue table input[type="text"] {
+    width: auto !important; max-width: 100%; margin: 2px 0;
+  }
+}
+</style>
+<style id="crystalab-tabelle">
+/* tabelle scritte nel testo (editor): celle con margine e bordo sottile. Le citazioni delle risposte
+   (tabelle con align o senza attributo border) hanno il loro stile più sopra e restano come sono */
+.messageframe table[border]:not([align]), .messagelist table[border]:not([align]) { border-collapse: collapse; margin: 10px 0; }
+.messageframe table[border]:not([align]) > * > tr > td, .messageframe table[border]:not([align]) > * > tr > th,
+.messagelist table[border]:not([align]) > * > tr > td, .messagelist table[border]:not([align]) > * > tr > th {
+  padding: 6px 10px; border: 1px solid #cfc5b6; vertical-align: top;
+}
+.messageframe table[border]:not([align]) > * > tr > th, .messagelist table[border]:not([align]) > * > tr > th { background: #efe9e0; text-align: left; }
+</style>
+<script>
+if (window.CKEDITOR) { CKEDITOR.addCss("table[border]:not([align]){border-collapse:collapse;margin:10px 0}table[border]:not([align])>*>tr>td,table[border]:not([align])>*>tr>th{padding:6px 10px;border:1px solid #cfc5b6;vertical-align:top}table[border]:not([align])>*>tr>th{background:#efe9e0;text-align:left}"); }
+</script>

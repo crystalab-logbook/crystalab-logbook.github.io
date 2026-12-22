@@ -1,0 +1,1178 @@
+/* =====================================================================
+   ELOG "modern" theme
+   Sostituisce themes/default/elog.css. Attivare con  Theme = modern
+   ===================================================================== */
+
+:root {
+  --bg:        #f7f4ee;
+  --surface:   #fffdfa;
+  --surface-2: #efe9e0;
+  --line:      #e9e1d6;
+  --line-2:    #d9cfc1;
+  --ink:       #221d17;
+  --ink-2:     #6b6157;
+  --ink-3:     #716659;   /* v41 (Opus 31 #4): era #a99e90, contrasto 2,4:1; ora almeno 4,6:1 su ogni sfondo */
+  --brand:     #1f8a4c;   /* verde Virgo */
+  --brand-2:   #1a7040;
+  --brand-soft:#e4f4ee;
+  --brand-ink: #216235;
+  --header:    #fffdfa;   /* superficie avorio Virgo */
+  --header-ink:#6b6157;
+  --ok:        #10b981;
+  --warn-bg:   #fff7e6;
+  --warn-line: #f5c36b;
+  --err-bg:    #fdecec;
+  --err-line:  #f19a9a;
+  --draft-bg:  #eef5ef;
+  --radius:    12px;
+  --radius-sm: 8px;
+  --shadow:    0 1px 2px rgba(16,40,26,.05), 0 4px 16px rgba(16,40,26,.06);
+  --shadow-lg: 0 10px 40px rgba(16,40,26,.14);
+  --grad:      var(--header);  /* superficie piena, niente gradiente */
+  --font:      "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono:      "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+}
+
+/* ---------- base ---------- */
+html { background: var(--bg); }
+body {
+  margin: 0;
+  padding: 20px 24px 32px;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a:link, a:visited { color: var(--brand); text-decoration: none; transition: color .15s; }
+a:hover, a:focus, a:active { color: var(--brand-2); text-decoration: underline; text-underline-offset: 3px; }
+
+td { color: var(--ink); font-size: 14px; }
+
+/* form controls */
+input, select, textarea, button {
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--ink);
+}
+input[type=text], input[type=password], input[type=email], input[type=number],
+input[type=date], input[type=time], input:not([type]), select, textarea {
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  box-sizing: border-box;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(31,138,76,.18);
+}
+textarea { font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+
+input[type=submit], input[type=button], input[type=reset], button {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  margin: 2px 3px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(16,40,26,.05);
+  transition: background .15s, border-color .15s, transform .05s, box-shadow .15s;
+}
+input[type=submit]:hover, input[type=button]:hover, button:hover {
+  background: var(--brand-soft);
+  border-color: #a8cbb2;
+  color: var(--brand-ink);
+}
+input[type=submit]:active, input[type=button]:active, button:active { transform: translateY(1px); }
+
+input[type=checkbox], input[type=radio] { accent-color: var(--brand); width: 15px; height: 15px; vertical-align: middle; }
+
+img { border: 0; }
+
+/* ---------- page frame ---------- */
+.frame {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;   /* impedisce che CKEditor/campi lunghi allarghino la pagina */
+}
+.frame input[size="80"] { width: 100%; max-width: 640px; }
+.pframe { width: 640px; }
+
+/* CKEditor: barra strumenti più pulita */
+.cke, .cke_chrome, .cke_inner, .cke_contents, .cke_wysiwyg_frame { max-width: 100% !important; box-sizing: border-box; }
+.cke { width: 100% !important; } /* ELOG imposta una larghezza fissa in px pari alla finestra */
+textarea[name=Text] { max-width: 100%; box-sizing: border-box; }
+.cke_chrome { border: 1px solid var(--line) !important; border-radius: var(--radius-sm); overflow: hidden; box-shadow: none !important; }
+.cke_top { background: var(--surface-2) !important; border-bottom: 1px solid var(--line) !important; box-shadow: none !important; }
+.cke_bottom { background: var(--surface-2) !important; border-top: 1px solid var(--line) !important; }
+
+/* ---------- logbook / group tabs ---------- */
+/* schede piatte: testo + sottolineatura sulla voce attiva, una riga per livello */
+td.tabs {
+  font-family: var(--font);
+  font-size: 13.5px;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  padding: 0 4px;
+  line-height: 1;
+}
+tr:has(+ tr > td.title1) > td.tabs,
+tr:has(+ tr td.title1) > td.tabs { border-bottom: 0; padding-bottom: 6px; }
+.gtab, .ltab, .sgtab, .sltab {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+.gtab a, .ltab a, .sgtab a, .sltab a,
+.gtab a:visited, .ltab a:visited, .sgtab a:visited, .sltab a:visited {
+  display: inline-block;
+  padding: 11px 12px 9px;
+  margin-bottom: -1px;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--ink-3) !important;
+  font-weight: 500;
+  text-decoration: none !important;
+  transition: color .15s, border-color .15s;
+}
+.gtab a:hover, .ltab a:hover { color: var(--ink) !important; border-bottom-color: var(--line-2) !important; }
+.sgtab a, .sltab a, .sgtab a:visited, .sltab a:visited {
+  color: var(--ink) !important;
+  font-weight: 650;
+  border-bottom-color: var(--brand) !important;
+}
+/* il primo livello (gruppi) un po' più marcato */
+.gtab a, .sgtab a { font-size: 14px; letter-spacing: .01em; }
+.sgtab, .sltab { color: inherit; }
+
+/* ---------- title bar ---------- */
+.title1, .title2, .title3 {
+  background: var(--grad);
+  color: #fff;
+  border: 0;
+  font-family: var(--font);
+}
+.title1 {
+  padding: 18px 22px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-align: left;
+  border-top-left-radius: var(--radius);
+}
+.title2 { font-size: 14px; font-weight: 500; text-align: center; opacity: .95; padding: 0 12px; }
+.title3 {
+  text-align: right;
+  width: 100px;
+  padding-right: 16px;
+  border-top-right-radius: var(--radius);
+}
+/* un solo gradiente continuo su tutta la barra del titolo */
+tr:has(> td.title1) { background: var(--grad); }
+tr:has(> td.title1) > td.title1,
+tr:has(> td.title1) > td.title2,
+tr:has(> td.title1) > td.title3 { background: transparent; }
+table:has(> tbody > tr > td.title1) {
+  border-radius: var(--radius) var(--radius) 0 0;
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.title2 { color: rgba(255,255,255,.85); font-size: 13px; }
+
+/* logo ELOG sostituito da una scritta discreta */
+.title3 img { display: none; }
+.title3::after {
+  content: "ELOG";
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 999px;
+  color: rgba(255,255,255,.9);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .18em;
+}
+.title1 a:link, .title1 a:visited, .title2 a:link, .title2 a:visited { color: #e4f4ee; }
+.title1 a:hover, .title2 a:hover { color: #fff; }
+
+/* ---------- menu / toolbar ---------- */
+.menuframe, .menucenter, .toolframe {
+  background: var(--surface);
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  height: auto;
+  padding: 10px 14px;
+}
+.menucenter { text-align: center; font-size: 13px; }
+.toolframe { background: var(--surface-2); padding: 8px 14px; }
+
+.menu1, .menu2a, .menu2b, .menu4 { font-size: 13px; vertical-align: middle; color: var(--ink-2); }
+.menu1, .menu2a { color: #d9cfc1; } /* i separatori "|" restano discreti */
+.menu1 { text-align: left; }
+.menu1a { text-align: center; width: 110px; font-size: 13px; font-weight: 700; vertical-align: middle; }
+.menu2a { text-align: left; }
+.menu2b, .menu4 { text-align: right; }
+.menu3 { text-align: left; font-size: 11px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+
+/* menu text-links (Nuovo | Modifica | ...) become chips */
+.menu1 a, .menu2a a, .menu2b a, .menu4 a, .menucenter a {
+  display: inline-block;
+  padding: 5px 11px;
+  margin: 2px 1px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-2) !important;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: background .15s, color .15s;
+}
+.menu1 a:hover, .menu2a a:hover, .menu2b a:hover, .menu4 a:hover, .menucenter a:hover {
+  background: var(--brand-soft);
+  color: var(--brand-ink) !important;
+}
+.menuframe select, .menuframe input[type=text] { padding: 5px 8px; }
+
+/* ---------- listing ---------- */
+.listframe {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-collapse: collapse;
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+  overflow: hidden;
+}
+.listtitle, .listtitle2, .listtitle3 {
+  background: var(--surface-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.listtitle { width: 0%; }
+.listtitle2 { width: 100%; }
+.listtitle3 { width: 0%; background: var(--surface-2); }
+.listtitle a, .listtitle2 a, .listtitle3 a { color: var(--ink-2) !important; }
+.listtitle img, .listtitle3 img { vertical-align: middle; opacity: .6; }
+
+.list1, .list2, .list1h, .list2h, .listdraft, .listatt,
+.thread, .threadreply, .threadh, .threadreplyh, .threaddraft {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--surface);
+  transition: background .12s;
+}
+.list2, .list2h, .threadreply, .threadreplyh { background: #faf7f1; }
+.list1h, .list2h, .threadh, .threadreplyh {
+  font-weight: 700;
+  background: var(--brand-soft);
+}
+.listdraft, .threaddraft { background: var(--draft-bg); font-weight: 600; }
+.listatt { background: inherit; text-align: center; }
+tr:hover > .list1, tr:hover > .list2, tr:hover > .thread, tr:hover > .threadreply { background: #e4f4ee; }
+.list1 a, .list2 a, .list1h a, .list2h a, .thread a, .threadreply a { color: var(--ink) !important; font-weight: 500; }
+.list1 a:hover, .list2 a:hover, .thread a:hover, .threadreply a:hover { color: var(--brand) !important; }
+
+.draftsel { background: var(--draft-bg); padding: 10px 14px; border-bottom: 1px solid var(--line); }
+
+.attachment {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 13px;
+}
+
+/* ---------- single entry ---------- */
+.attribhead {
+  background: var(--surface-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-family: var(--font);
+  color: var(--ink-2);
+}
+.attribname {
+  width: 170px;
+  background: var(--surface-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  vertical-align: top;
+}
+.attribvalue, .attribvalue2 {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  padding: 10px 14px;
+}
+.attribvalue2 { background: #faf7f1; }
+
+.form1, .form2 {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  padding: 10px 14px;
+}
+.form2 { background: var(--surface-2); }
+
+.messagelist {
+  background: var(--surface);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 12px 16px;
+  color: var(--ink-2);
+}
+.messageframe {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 0;
+  padding: 20px 22px;
+  font-size: 15px;
+  line-height: 1.65;
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+}
+.messagepre { font-family: var(--mono); font-size: 13.5px; white-space: pre-wrap; }
+
+.attachmentframe {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 10px;
+  box-shadow: var(--shadow);
+}
+.attachmentframe img { max-width: 100%; border-radius: 6px; }
+.bytes { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+/* .summary = colonna "Text" nell'elenco: testo normale, discreto */
+.summary {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: inherit;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  padding: 10px 12px;
+}
+
+/* ---------- messages ---------- */
+.errormsg, .notifymsg, .notifyleft {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+/* errormsg viene usato anche per "No entries found": stile neutro, non allarmante */
+.errormsg { border: 1px dashed var(--line-2); background: var(--surface); color: var(--ink-3); text-align: center; padding: 28px 16px; }
+.notifymsg, .notifyleft { border: 1px solid var(--warn-line); background: var(--warn-bg); color: #7a4b00; }
+.notifymsg { text-align: center; }
+.notifyleft { text-align: left; }
+
+/* ---------- dialogs (registrazione, conferme, ecc.) ---------- */
+.dlgframe {
+  width: 480px;
+  max-width: 92vw;
+  margin: 8vh auto 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+.dlgtitle {
+  background: var(--grad);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  padding: 18px 20px;
+}
+.dlgtitle a:link, .dlgtitle a:visited { color: #e4f4ee; }
+.dlgerror { background: var(--err-bg); color: #991b1b; padding: 12px; text-align: center; font-size: 14px; border-bottom: 1px solid var(--err-line); }
+.dlgform {
+  background: var(--surface);
+  padding: 14px 22px;
+  text-align: center;
+}
+.dlgframe .attribname { width: 40%; background: var(--surface); border-right: 0; text-transform: none; letter-spacing: 0; font-size: 13px; vertical-align: middle; }
+.dlgframe .attribvalue { background: var(--surface); }
+.dlgframe input[type=text], .dlgframe input[type=password] { width: 100%; }
+
+/* ---------- login ---------- */
+.login_frame {
+  width: 340px;
+  margin: 10vh auto 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.login_title {
+  border-radius: 0;
+  background: var(--grad);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-align: center;
+  padding: 26px 20px;
+}
+.login_form, .login_form_bottom {
+  background: var(--surface);
+  padding: 10px 28px;
+  text-align: center;
+}
+.login_form_bottom { border-radius: 0; padding-bottom: 26px; }
+.login_input { font-size: 15px; padding: 10px 12px !important; width: 100%; }
+.login_submit, input.login_submit {
+  width: 100%;
+  font-size: 15px;
+  padding: 11px 14px;
+  background: var(--grad);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.login_submit:hover, input.login_submit:hover { background: var(--grad); color: #fff; filter: brightness(1.07); }
+.overlay_wrapper { position: relative; top: 0; left: 0; z-index: 10; background: none; }
+.overlabel { pointer-events: none; position: absolute; top: 9px; left: 13px; z-index: 1; color: var(--ink-3); font-size: 15px; }
+
+/* ---------- logbook selection page ---------- */
+.selframe {
+  width: 70%;
+  max-width: 900px;
+  margin: 4vh auto 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  font-size: 15px;
+}
+.seltitle {
+  background: var(--grad);
+  color: #fff;
+  border: 0;
+  padding: 22px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+.seltitle a { color: #fff !important; }
+.selexp { background: var(--surface-2); color: var(--ink-2); border: 0; border-bottom: 1px solid var(--line); padding: 12px 18px; text-align: left; font-size: 13px; }
+.selspace { width: 2%; background: var(--surface); border: 0; border-bottom: 1px solid var(--line); }
+.selgroup { background: var(--surface-2); border: 0; border-bottom: 1px solid var(--line); padding: 10px 18px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+.sellogbook { background: var(--surface); border: 0; border-bottom: 1px solid var(--line); padding: 14px 18px; text-align: left; font-weight: 700; font-size: 16px; }
+.sellogbook a { color: var(--ink) !important; }
+.sellogbook a:hover { color: var(--brand) !important; }
+.selcomment { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.selentries { background: var(--surface); border: 0; border-bottom: 1px solid var(--line); text-align: center; font-size: 13px; color: var(--ink-2); padding: 0 14px; }
+
+/* ---------- calendar popup ---------- */
+.calwindow { margin: 0; color: var(--ink); background: var(--surface); font-family: var(--font); }
+.caltitle { background: var(--grad); padding: 8px; font-size: 15px; text-align: center; font-weight: 700; color: #fff; }
+.calhead { background: var(--surface-2); color: var(--ink-3); padding: 4px; font-size: 11px; text-align: center; font-weight: 700; text-transform: uppercase; }
+.calday, .calsat, .calsun, .calcurday, .calsel { padding: 4px; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; border-radius: 6px; }
+.calday { background: var(--surface); }
+.calday:hover, .calsat:hover, .calsun:hover { background: var(--brand-soft); }
+.calsat, .calsun { background: var(--surface-2); }
+.calsun { color: #e11d48; }
+.calcurday { background: var(--brand-soft); color: var(--brand-ink); }
+.calsel { background: var(--brand); color: #fff; }
+
+/* ---------- upload ---------- */
+.uploadwindow { margin: 0; padding: 0; color: var(--ink); background: var(--surface); font-family: var(--font); }
+.uploadtext { background: var(--surface-2); border: 0; border-bottom: 1px solid var(--line); padding: 10px 14px; font-weight: 600; }
+.uploadvalue { background: var(--surface); border: 0; border-bottom: 1px solid var(--line); padding: 10px 14px; }
+
+/* ---------- quotes ---------- */
+.quotetable { width: 98%; background: transparent; border: 0; padding: 0; border-collapse: collapse; }
+.quotetitle { background: transparent; padding: 4px 12px; font-size: 12px; font-weight: 700; color: var(--brand-ink); border-left: 2px solid var(--line-2); }
+.quote { background: var(--surface-2); padding: 10px 14px; border-left: 2px solid var(--line-2); border-radius: 0 6px 6px 0; color: var(--ink-2); }
+
+/* drag & drop area */
+.holder {
+  background: var(--surface-2);
+  border: 2px dashed var(--line-2);
+  border-radius: var(--radius);
+  height: 64px;
+  line-height: 64px;
+  margin: 8px;
+  color: var(--ink-3);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  transition: border-color .15s, background .15s;
+}
+.holder:hover { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); }
+
+/* footer */
+.bottomlink { font-family: var(--font); font-size: 11px; color: var(--ink-3); padding-top: 14px; }
+.bottomlink a { color: var(--ink-3) !important; }
+
+/* =====================================================================
+   Revisione 2: intestazione compatta, menu, elenco equilibrato
+   ===================================================================== */
+
+/* intestazione: superficie piena blu notte, più bassa */
+.title1 {
+  padding: 12px 20px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.title2 { color: var(--header-ink); font-size: 12.5px; font-weight: 500; }
+.title3 { width: 80px; padding-right: 14px; }
+.title3::after { border-color: rgba(255,255,255,.22); color: var(--header-ink); font-size: 10px; padding: 3px 8px; }
+.title1 a:link, .title1 a:visited, .title2 a:link, .title2 a:visited { color: #1a7040; }
+
+/* menu principale: niente separatori "|", "New" come pulsante primario */
+.menu1 { font-size: 0 !important; color: transparent !important; }
+.menu1 a { font-size: 13px; }
+.menu1 a[href$="cmd=New"], .menu1 a[href$="cmd=Nuovo"], .menu1 a[href$="cmd=New"]:visited, .menu1 a[href$="cmd=Nuovo"]:visited {
+  background: var(--brand);
+  color: #fff !important;
+  padding: 6px 14px;
+  margin-right: 10px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 2px rgba(16,40,26,.12);
+}
+.menu1 a[href$="cmd=New"]:hover, .menu1 a[href$="cmd=Nuovo"]:hover { background: var(--brand-2); color: #fff !important; }
+.menu1 a[href$="cmd=New"]::before, .menu1 a[href$="cmd=Nuovo"]::before { content: "+ "; font-weight: 700; }
+/* pulsante Submit nel modulo di inserimento */
+input[type=submit][value="Submit"], input[type=submit][value="Invia"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+input[type=submit][value="Submit"]:hover, input[type=submit][value="Invia"]:hover { background: var(--brand-2); border-color: var(--brand-2); color: #fff; }
+
+/* barra modalità (Full | Summary | Threaded): voce corrente leggibile */
+.menu2a { color: var(--ink-3) !important; }
+
+/* elenco: colonne brevi su una riga, Subject con spazio */
+td.list1, td.list2, td.list1h, td.list2h { white-space: nowrap; }
+td.list1:has(+ td.summary), td.list2:has(+ td.summary),
+td.list1h:has(+ td.summary), td.list2h:has(+ td.summary) {
+  white-space: normal;
+  min-width: 240px;
+}
+td.list1:has(+ td.summary) a, td.list2:has(+ td.summary) a { font-weight: 600; }
+th.listtitle:has(+ th.listtitle2) { min-width: 240px; }
+
+/* login e selezione: stessi colori dell'intestazione */
+.login_submit, input.login_submit { background: var(--brand); box-shadow: none; }
+.login_submit:hover, input.login_submit:hover { background: var(--brand-2); filter: none; }
+
+/* Palette Virgo: superfici calde e accenti verdi; disposizione invariata. */
+.title1, .title2, .title3, .dlgtitle, .logintitle, .seltitle, .caltitle { color: var(--ink); }
+.title1 a:link, .title1 a:visited, .title2 a:link, .title2 a:visited,
+.dlgtitle a:link, .dlgtitle a:visited, .seltitle a { color: var(--brand-2) !important; }
+.title1 a:hover, .title2 a:hover { color: var(--brand-ink); }
+.title3::after { border-color: var(--line-2); color: var(--ink-2); }
+.login_title { color: var(--ink); }
+
+/* Colore uniforme per tutte le celle della stessa voce, compresa Text. */
+tr:has(> td.list1) { --entry-bg: var(--surface); }
+tr:has(> td.list2) { --entry-bg: #faf7f1; }
+tr:has(> td.list1h), tr:has(> td.list2h) { --entry-bg: var(--brand-soft); }
+tr:has(> td.listdraft) { --entry-bg: var(--draft-bg); }
+tr:has(> td.list1):hover, tr:has(> td.list2):hover { --entry-bg: var(--brand-soft); }
+tr:has(> td:is(.list1,.list2,.list1h,.list2h,.listdraft)) > td {
+  background-color: var(--entry-bg);
+}
+
+/* Crystalab quote palette: also override ELOG's legacy inline HTML colours. */
+:is(table.quotetable, table[border="1"][align="center"]:has(> tbody > tr > td[style*="#486090" i]), table[style*="#486090" i], table[style*="rgb(72, 96, 144)" i], table[style*="rgb(72,96,144)" i], table[border="1"][align="left"]:has(> tbody > tr > td[bgcolor="#486090" i])) {
+  width:98%; margin:16px auto; border-collapse:collapse;
+  border:1px solid #d9cfc1 !important; border-left:3px solid #1f8a4c !important;
+  background:transparent !important;
+}
+:is(table.quotetable, table[border="1"][align="center"]:has(> tbody > tr > td[style*="#486090" i]), table[style*="#486090" i], table[style*="rgb(72, 96, 144)" i], table[style*="rgb(72,96,144)" i], table[border="1"][align="left"]:has(> tbody > tr > td[bgcolor="#486090" i])) > tbody > tr > td {
+  background:#efe9e0 !important; color:#221d17 !important;
+  border:0 !important; border-radius:0; padding:12px 16px !important;
+}
+:is(table.quotetable, table[border="1"][align="center"]:has(> tbody > tr > td[style*="#486090" i]), table[style*="#486090" i], table[style*="rgb(72, 96, 144)" i], table[style*="rgb(72,96,144)" i], table[border="1"][align="left"]:has(> tbody > tr > td[bgcolor="#486090" i])) > tbody > tr:first-child > td {
+  background:#dcebdd !important; color:#216235 !important;
+  border-bottom:1px solid #d9cfc1 !important; padding:8px 16px !important; font-weight:600;
+}
+:is(table.quotetable, table[border="1"][align="center"]:has(> tbody > tr > td[style*="#486090" i]), table[style*="#486090" i], table[style*="rgb(72, 96, 144)" i], table[style*="rgb(72,96,144)" i], table[border="1"][align="left"]:has(> tbody > tr > td[bgcolor="#486090" i])) > tbody > tr:first-child > td > font {
+  color:inherit !important;
+}
+
+/* Crystalab navigation: recolour ELOG's image buttons without changing geometry. */
+input[type="image"]:is([name="cmd_first"],[name="cmd_previous"],[name="cmd_next"],[name="cmd_last"]) {
+  filter: brightness(0) saturate(100%) invert(43%) sepia(53%) saturate(586%) hue-rotate(93deg) brightness(88%) contrast(89%);
+}
+
+/* Nested experiment groups belong to the category above them. */
+.selframe .selspace + .selgroup {
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  text-indent: -.5em; /* compensate ELOG's two non-breaking indentation spaces */
+  padding: 18px;
+}
+.selframe tr:has(> .selspace + .selgroup) > .selspace {
+  background: var(--surface);
+}
+.selframe tr:has(> .selspace + .selspace + .sellogbook) > .sellogbook {
+  border-left: 2px solid var(--line-2);
+  font-size: 14px;
+}
+
+/* Crystalab identity on the logbook selection page. */
+.selframe .crystalab-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  text-align: left;
+}
+.selframe .crystalab-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.selframe .crystalab-brand img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+}
+.selframe .crystalab-brand span {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.selframe .crystalab-brand small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.selframe .crystalab-welcome p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.selframe .crystalab-brand:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 5px;
+  border-radius: 10px;
+}
+@media screen and (max-width: 680px) {
+  .selframe .crystalab-welcome { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .selframe .crystalab-brand span { font-size: 19px; }
+}
+
+/* Quiet, scalable authentication indicator; original alt and title remain available. */
+.selframe .sellogbook img[src$="lock.png"] {
+  content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23647568%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2211%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%2010V7a4%204%200%200%201%208%200v3%22%2F%3E%3Cpath%20d%3D%22M12%2014v3%22%2F%3E%3C%2Fsvg%3E%0A");
+  width: 14px;
+  height: 14px;
+  vertical-align: -1px;
+  opacity: .85;
+}
+
+:root { --crystalab-lattice: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20104%22%20fill%3D%22none%22%20stroke%3D%22%231a7040%22%3E%3Cpath%20d%3D%22m30%200%2030%2017v35L30%2069%200%2052V17Zm60%200%2030%2017v35L90%2069%2060%2052V17Zm60%200%2030%2017v35l-30%2017-30-17V17ZM0%2052l30%2017v35m0-35%2030-17%2030%2017v35m0-35%2030-17%2030%2017v35m0-35%2030-17%22%2F%3E%3Cg%20fill%3D%22%231a7040%22%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2269%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2252%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2269%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2252%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%2269%22%20r%3D%222.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+/* Crystalab: restrained laboratory identity, with no motion or card grid. */
+.selframe .dlgtitle:has(.crystalab-welcome) {
+  border-bottom: 2px solid var(--brand);
+  position: relative;
+  isolation: isolate;
+}
+.selframe .dlgtitle:has(.crystalab-welcome)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 48%;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--crystalab-lattice);
+  background-position: right center;
+  background-size: 180px 104px;
+  opacity: .07;
+}
+.crystalab-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  fill: none;
+  stroke: var(--brand-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.crystalab-experiment { display: inline-flex; align-items: center; gap: 12px; vertical-align: middle; }
+.selframe .selgroup.crystalab-parent { text-indent: 0; }
+.selframe .sellogbook:has(> .crystalab-experiment) > .selcomment { display: inline-block; margin-left: 34px; }
+.selframe tr:has(> .selspace + .selspace + .sellogbook) > .sellogbook { padding-left: 32px; }
+.selframe .crystalab-count { color: var(--ink); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.selframe .crystalab-no-posts { color: var(--ink-2); font-size: 13px; }
+.selframe .crystalab-brand, .selframe .crystalab-brand:visited { color: var(--brand-ink); }
+td.errormsg.crystalab-empty-cell { background: var(--surface); color: var(--ink); border: 0; padding: 0; }
+.crystalab-empty { text-align: center; padding: 56px 24px; }
+.crystalab-empty > .crystalab-icon { width: 40px; height: 40px; stroke-width: 1.3; }
+.crystalab-empty h2 { margin: 16px 0 8px; font-size: 22px; line-height: 1.3; color: var(--ink); }
+.crystalab-empty p { margin: 0 0 24px; font-size: 14px; font-weight: 400; color: var(--ink-2); }
+a.crystalab-create, a.crystalab-create:visited {
+  display: inline-block; padding: 12px 20px; border: 1px solid var(--brand-2);
+  border-radius: 6px; background: var(--brand); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none;
+}
+a.crystalab-create:hover { background: var(--brand-2); color: #fff; text-decoration: none; }
+a.crystalab-create:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 4px; }
+@media screen and (max-width: 680px) {
+  .selframe { width: 100%; margin-top: 16px; }
+  .selframe .selentries { white-space: normal; padding: 8px; }
+  .selframe .seltitle { font-size: 15px; padding: 16px 8px; }
+  .crystalab-empty { padding: 40px 16px; }
+}
+
+:root { --crystalab-lattice-header: url("data:image/svg+xml,%3Csvg%20opacity%3D%220.22%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20104%22%20fill%3D%22none%22%20stroke%3D%22%231a7040%22%3E%3Cpath%20d%3D%22m30%200%2030%2017v35L30%2069%200%2052V17Zm60%200%2030%2017v35L90%2069%2060%2052V17Zm60%200%2030%2017v35l-30%2017-30-17V17ZM0%2052l30%2017v35m0-35%2030-17%2030%2017v35m0-35%2030-17%2030%2017v35m0-35%2030-17%22%2F%3E%3Cg%20fill%3D%22%231a7040%22%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2269%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2252%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2269%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2252%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%2269%22%20r%3D%222.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+
+/* A visible crystal lattice, confined to header backgrounds. */
+.selframe .dlgtitle:has(.crystalab-welcome)::before {
+  opacity: .22;
+  background-size: 150px 87px;
+}
+tr:has(> td.title1) {
+  background-color: var(--surface);
+  background-image: linear-gradient(to right, var(--surface) 18%, transparent 55%), var(--crystalab-lattice-header);
+  background-size: 100% 100%, 120px 69px;
+  background-position: left center, right center;
+  background-repeat: no-repeat, repeat-x;
+}
+tr:has(> td.title1) > :is(td.title1,td.title2,td.title3) {
+  background: transparent;
+}
+
+/* Continue the lattice through the commands, stopping at their bottom rule.
+   The title ends at a tile boundary and the menu begins at the next one. */
+tr:has(> td.title1) {
+  background-position: left center, right bottom;
+  background-repeat: no-repeat, repeat;
+}
+tr:has(> td > table > tbody > tr > td.title1) + tr > td.menuframe {
+  background-color: var(--surface);
+  background-image: linear-gradient(to right, var(--surface) 18%, transparent 55%), var(--crystalab-lattice-header);
+  background-size: 100% 100%, 120px 69px;
+  background-position: left center, right top;
+  background-repeat: no-repeat, repeat;
+  background-origin: border-box;
+}
+
+/* Remove the decorative ELOG badge from the header. */
+.title3::after { content: none; display: none; }
+
+/* ---- correzioni 2026-12-03 ---- */
+/* immagini nel testo: mai più larghe della pagina */
+.messageframe img, .messagelist img { max-width: 100%; height: auto; }
+.messageframe table, .messagelist table { max-width: 100%; }
+/* vista Full: il testo HTML usa il carattere normale (il monospazio resta per il testo "plain") */
+.messagelist { font-family: inherit; font-size: 14.5px; line-height: 1.6; color: var(--ink); }
+.messagelist pre, .messagelist .messagepre { font-family: var(--mono); font-size: 13px; }
+/* Correzioni caricate dal "Top text": si aggiornano senza riavviare elogd */
+/* pagina di scrittura: l'anteprima dell'allegato non deve allargare la pagina */
+tr.attachment img[name^="att"] { max-width: 720px; height: auto; }
+tr.attachment td.attribvalue table { max-width: 100%; }
+
+/* ---------- Crystalab mobile ---------- */
+.selcomment, .selcomment b { text-transform: none !important; letter-spacing: 0 !important; font-weight: 400 !important; }
+@media screen and (max-width: 720px) {
+  html { -webkit-text-size-adjust: 100%; }
+  table.frame, table.listframe, table.dlgframe { max-width: 100%; }
+  input[type="text"], input[type="password"], input[type="email"], input:not([type]), select, textarea { max-width: 56vw; box-sizing: border-box; font-size: 16px; }
+  table.listframe:has(th.listtitle) { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.listframe:has(th.listtitle) th, table.listframe:has(th.listtitle) td { padding: 8px 10px !important; white-space: nowrap; }
+  td.errormsg, td.attribname, td.attribvalue, td.attribhead, td.menuframe, td.messageframe { white-space: normal !important; }
+  td.attribvalue, td.messageframe, td.errormsg { overflow-wrap: anywhere; }
+  td.attribname { width: 40% !important; overflow-wrap: break-word; letter-spacing: 0 !important; }
+  td.attribvalue input[type="text"], td.attribvalue select, td.attribvalue textarea { max-width: 100%; }
+  td.attribvalue input[size] { width: 100%; }
+  .messageframe table { max-width: 100%; }
+  .cke { width: auto !important; max-width: 100% !important; }
+  /* modulo di ricerca: celle una sotto l'altra */
+  td.form1 > table, td.form2 > table { width: 100% !important; }
+  td.form1 > table > tbody > tr > td, td.form2 > table > tbody > tr > td { display: block; width: auto !important; white-space: normal !important; }
+  td.form2 > table > tbody > tr > td.attribname { width: auto !important; border-right: 0; padding-bottom: 2px; }
+  /* pulsanti e menu piu' comodi al tocco */
+  .menuframe a, .menuframe input[type="submit"], input[type="submit"], input[type="button"] { min-height: 34px; }
+  .dlgframe { width: 100% !important; }
+  td.form2 td.attribvalue td { overflow-wrap: normal; white-space: nowrap; }
+}
+
+/* ---------- Crystalab: albero richiudibile nella pagina iniziale ---------- */
+.selframe tr[hidden] { display: none; }
+.selframe td.crystalab-tree-group { cursor: pointer; user-select: none; }
+.selframe td.crystalab-tree-group:hover { background: var(--surface-2); }
+.crystalab-tree-toggle { appearance: none; border: 0; background: transparent; color: var(--brand, #1f8a4c); font-size: 15px; line-height: 1; width: 22px; padding: 0; margin-right: 4px; cursor: pointer; vertical-align: middle; }
+.crystalab-tree-count { margin-left: 10px; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.selframe td.crystalab-tree-group:not(.crystalab-tree-closed) .crystalab-tree-count { display: none; }
+
+/* ---------- Crystalab UI 3: colori, ricerca rapida, ultime voci, telefono ---------- */
+.cl-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap; border: 1px solid transparent; }
+.cl-b-bad  { background: #fbe9e7; color: #9b1c1c; border-color: #f1c4bf; }
+.cl-b-warn { background: #fdf3d7; color: #7a5200; border-color: #edd9a3; }
+.cl-b-good { background: #e3f1e6; color: #1b6537; border-color: #bfdcc6; }
+.cl-b-plain { background: transparent; color: inherit; font-weight: 400; padding: 0; border: 0; font-size: inherit; }
+tr.cl-row:has(.cl-b-bad) > td:first-child { box-shadow: inset 3px 0 0 #b42318; }
+
+.cl-search { display: inline-flex; vertical-align: middle; margin-left: 8px; }
+.cl-search input { font: inherit; font-size: 13px; color: var(--ink); width: 210px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.cl-search input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+.cl-search-home { margin-top: 12px; }
+.cl-search-home .cl-search { margin-left: 0; display: flex; }
+.cl-search-home input { width: 100%; max-width: 420px; font-size: 14px; padding: 8px 12px; }
+
+.cl-latest { max-width: 100%; margin: 22px auto 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-align: left; }
+.cl-latest h2 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.cl-latest ul { list-style: none; margin: 0; padding: 0; }
+.cl-latest li + li { border-top: 1px solid var(--line); }
+.cl-latest a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 11px 18px; text-decoration: none; color: var(--ink); }
+.cl-latest a:hover { background: var(--surface-2); }
+.cl-l-subject { font-weight: 600; flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.cl-l-meta { font-size: 12px; color: var(--ink-3); }
+
+@media screen and (max-width: 720px) {
+  /* 1. menu dei comandi: una fila ordinata di pulsanti */
+  td.menuframe { padding: 8px 10px !important; }
+  td.menuframe > table, td.menuframe > table > tbody, td.menuframe > table > tbody > tr { display: block; width: 100% !important; }
+  td.menuframe td.menu1a, td.menuframe td.menu1, td.menuframe td.menu2a, td.menuframe td.menu2b { display: block; width: auto !important; text-align: left; padding: 0 !important; }
+  td.menuframe td.menu1a { margin-bottom: 8px; }
+  td.menuframe .menu1 { display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px; }
+  td.menuframe .menu1 a { display: inline-flex; align-items: center; min-height: 0 !important; padding: 7px 11px !important; margin: 0 !important; font-size: 13px; line-height: 1.2; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  td.menuframe .menu1 .cl-search { margin: 4px 0 0; flex: 1 1 100%; }
+  td.menuframe .menu1 .cl-search input { width: 100%; font-size: 16px; }
+  td.menuframe td.menu2b { margin-top: 8px; }
+  td.menuframe td.menu2b select { max-width: 46vw; }
+
+  /* 2. elenco: una scheda per voce */
+  table.listframe.cl-list:has(th.listtitle) { display: block; overflow: visible; }
+  table.listframe.cl-list > tbody { display: block; }
+  table.listframe.cl-list tr.cl-head { display: none; }
+  table.listframe.cl-list:has(th.listtitle) tr.cl-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  table.listframe.cl-list:has(th.listtitle) tr.cl-row > td { display: block; padding: 0 !important; border: 0 !important; background: transparent !important; white-space: normal !important; font-size: 13px; box-shadow: none !important; }
+  table.listframe.cl-list tr.cl-row > td a { color: inherit; text-decoration: none; }
+  table.listframe.cl-list tr.cl-row > td.cl-c-subject { order: -3; flex: 1 1 100%; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; margin-bottom: 2px; }
+  table.listframe.cl-list tr.cl-row > td.cl-c-registro { order: -4; flex: 1 1 100%; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+  table.listframe.cl-list tr.cl-row > td.cl-c-data, table.listframe.cl-list tr.cl-row > td.cl-c-author { order: -2; font-size: 12px; color: var(--ink-3); }
+  table.listframe.cl-list tr.cl-row > td.cl-c-id, table.listframe.cl-list tr.cl-row > td.cl-empty { display: none; }
+  table.listframe.cl-list tr.cl-row > td:not(.cl-c-subject):not(.cl-c-data):not(.cl-c-author):not(.cl-c-registro):not(.cl-c-type):not(.cl-c-esito):not(.cl-c-att)::before { content: attr(data-label) ": "; color: var(--ink-3); font-size: 12px; }
+  table.listframe.cl-list tr.cl-row:has(.cl-b-bad) { box-shadow: inset 3px 0 0 #b42318; }
+
+  /* 3. barra dell'editor: solo i comandi essenziali */
+  .cke_button__strike, .cke_button__subscript, .cke_button__superscript, .cke_button__textcolor, .cke_button__bgcolor,
+  .cke_button__removeformat, .cke_button__outdent, .cke_button__indent, .cke_button__blockquote, .cke_button__unlink,
+  .cke_button__horizontalrule, .cke_button__specialchar, .cke_button__eqneditor, .cke_button__timestamp,
+  .cke_button__source, .cke_button__maximize, .cke_toolbar_separator { display: none !important; }
+  .cke_button { padding: 6px 7px !important; }
+
+  .cl-latest { margin-top: 16px; }
+  .cl-latest a { padding: 11px 14px; }
+}
+
+/* ---------- v26: correzioni dopo la ricerca bug ---------- */
+/* oggetto lungo: va a capo invece di allargare la pagina */
+tr.cl-row > td.cl-c-subject { white-space: normal; min-width: 240px; overflow-wrap: anywhere; }
+tr.cl-row > td.cl-c-subject a { font-weight: 600; }
+@media screen and (max-width: 720px) {
+  /* 16px: iOS non ingrandisce la pagina quando si tocca la casella */
+  .cl-search input, .cl-search-home input, input[type="search"] { font-size: 16px; }
+}
+.cl-all { display: inline-block; margin-left: 10px; padding: 2px 9px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--ink-2); background: var(--surface); vertical-align: middle; }
+@media screen and (max-width: 720px) {
+  /* "Nuovo" era bianco su bianco: il pulsante principale torna pieno */
+  td.menuframe .menu1 a[href$="cmd=Nuovo"], td.menuframe .menu1 a[href$="cmd=New"] { background: var(--brand); border-color: var(--brand); color: #fff !important; }
+  /* "Esci" in fondo alla fila e staccato, per non toccarlo per sbaglio */
+  td.menuframe .menu1 a[href$="cmd=Esci"], td.menuframe .menu1 a[href$="cmd=Logout"] { order: 90; margin-left: 14px !important; }
+  td.menuframe .menu1 .cl-search { order: 99; }
+  td.menuframe .menu1 a { min-height: 40px !important; box-sizing: border-box; }
+  /* anteprime degli allegati e immagini nel testo: mai più larghe dello schermo */
+  tr.attachment td.attribvalue img, img[name^="att"], td.attachmentframe img, td.messageframe img { max-width: 100% !important; height: auto !important; }
+  tr.attachment td.attribvalue > table, td.attachmentframe > table { display: block; max-width: 100%; overflow-x: auto; }
+  td.messageframe table { display: block; max-width: 100%; overflow-x: auto; }
+  /* intestazione: titolo e utente uno sotto l'altro invece di tre colonne strette */
+  tr:has(> td.title1) { display: block; }
+  tr:has(> td.title1) > td.title1, tr:has(> td.title1) > td.title2 { display: block; width: auto !important; text-align: left; padding: 6px 14px !important; }
+  tr:has(> td.title1) > td.title3 { display: none; }
+  /* frecce di navigazione tra le voci: più grandi e distanziate */
+  input[name^="cmd_"][type="image"] { min-width: 36px; min-height: 36px; padding: 6px; box-sizing: border-box; margin: 0 4px; }
+  /* etichette dei campi leggibili */
+  td.attribname { font-size: 12px !important; }
+}
+/* senza mouse il trascinamento non esiste: niente riquadro "Trascina qui" */
+@media (hover: none) and (pointer: coarse) { .holder, #holder { display: none; } }
+
+/* ---------- v27 ---------- */
+/* pagina di accesso: "Nome utente" e "Password" finivano sul bordo inferiore della casella, perché il loro
+   contenitore era una riga di testo più bassa della casella. Ora il contenitore coincide con la casella. */
+.overlay_wrapper { display: block; position: relative; }
+
+/* elenco voci fino a 1280 px (portatili, tablet in orizzontale): con molte colonne (logbook BOND) la tabella
+   usciva dalla pagina. Data, autore e campione possono andare a capo e l'oggetto si stringe.
+   Prima valeva solo fino a 1000 px (blocco "crystalab-tablet" nel testo di testa). */
+@media screen and (max-width: 1280px) {
+  tr.cl-row > td.cl-c-subject { min-width: 150px; }
+  tr.cl-row > td.cl-c-author, tr.cl-row > td.cl-c-data, tr.cl-row > td.cl-c-campione { white-space: normal; }
+}
+
+/* ---------- v29 ---------- */
+/* vista Completo su telefono: il testo della voce era una cella di tabella senza larghezza, e con una risposta
+   citata lunga allargava tutta la pagina. Ora è un blocco largo quanto la scheda; una tabella troppo larga
+   scorre dentro il suo riquadro. */
+@media screen and (max-width: 720px) {
+  table.listframe.cl-list tr:has(> td.messagelist) { display: block; }
+  table.listframe.cl-list td.messagelist { display: block; box-sizing: border-box; max-width: 100%; overflow-x: auto; }
+  /* le celle dell elenco su telefono non vanno a capo (nowrap): dentro il testo della voce invece devono */
+  table.listframe.cl-list td.messagelist, table.listframe.cl-list td.messagelist td, table.listframe.cl-list td.messagelist th { white-space: normal; }
+  table.listframe.cl-list td.messagelist pre { white-space: pre-wrap; }
+}
+/* unità di misura (logbook BOND). Nella pagina della voce le aggiunge lo script (.cl-unit); nell elenco pure (v31), accanto al
+   valore e solo se è un numero. */
+.cl-unit { font-weight: 400; color: var(--ink-3); }
+/* le graffette degli allegati restano su una riga */
+tr.cl-row > td.cl-c-att { white-space: nowrap; }
+
+/* ---------- v31 ---------- */
+/* "Inserisci equazione" usava un servizio esterno (CodeCogs) che non funziona più: pulsante nascosto */
+.cke_button__eqneditor { display: none !important; }
+/* avviso sotto la scelta del file nell importazione CSV */
+.cl-csv-note { margin-top: 8px; font-size: 13px; color: var(--brand-ink); max-width: 560px; }
+.cl-csv-note:empty { display: none; }
+
+/* ---------- v31: icone moderne ---------- */
+/* barra degli allegati nel modulo (rimpicciolisci, originale, ingrandisci, ruota, elimina): le vecchie icone
+   a mosaico sono sostituite da disegni a linea, senza cambiare la pagina (solo il contenuto dell immagine) */
+td.toolframe img[name] { width: 30px; height: 30px; padding: 5px; box-sizing: border-box; margin-right: 4px; vertical-align: middle;
+  border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); cursor: pointer; }
+td.toolframe img[name]:hover { background: var(--brand-soft); border-color: var(--brand); }
+td.toolframe img[name]:active { transform: translateY(1px); }
+td.toolframe img[name="delatt"] { margin-left: 10px; }
+td.toolframe img[name="delatt"]:hover { background: #fdecec; border-color: #8a1c2b; }
+td.toolframe img[name="smaller"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2210.5%22%20cy%3D%2210.5%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22M15.5%2015.5%2021%2021M7.5%2010.5h6%22%2F%3E%3C%2Fsvg%3E"); }
+td.toolframe img[name="original"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209V5a1%201%200%200%201%201-1h4M15%204h4a1%201%200%200%201%201%201v4M20%2015v4a1%201%200%200%201-1%201h-4M9%2020H5a1%201%200%200%201-1-1v-4%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%229%22%20width%3D%226%22%20height%3D%226%22%20rx%3D%221%22%2F%3E%3C%2Fsvg%3E"); }
+td.toolframe img[name="larger"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2210.5%22%20cy%3D%2210.5%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22M15.5%2015.5%2021%2021M7.5%2010.5h6M10.5%207.5v6%22%2F%3E%3C%2Fsvg%3E"); }
+td.toolframe img[name="rotleft"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2012a9%209%200%201%200%203-6.7%22%2F%3E%3Cpath%20d%3D%22M3%204v5h5%22%2F%3E%3C%2Fsvg%3E"); }
+td.toolframe img[name="rotright"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M21%2012a9%209%200%201%201-3-6.7%22%2F%3E%3Cpath%20d%3D%22M21%204v5h-5%22%2F%3E%3C%2Fsvg%3E"); }
+td.toolframe img[name="delatt"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%238a1c2b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h16M10%2011v6M14%2011v6M6%207l1%2013h10l1-13M9%207V4h6v3%22%2F%3E%3C%2Fsvg%3E"); }
+/* v32: solo le icone del programma (indirizzo esatto), mai un allegato che si chiama in modo simile */
+/* altre icone piccole: voci nuove / tutte, calendario e orologio della pagina Cerca, voce e risposta nella vista ad albero */
+img[src="new_entry.png"], img[src="all_entry.png"], img[src="cal.png"], img[src="clock.png"], img[src="entry.png"], img[src="reply.png"] { width: 18px; height: 18px; vertical-align: middle; }
+img[src="new_entry.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h10M4%2012h16M4%2017h16%22%2F%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%227%22%20r%3D%222.6%22%20fill%3D%22%238a1c2b%22%20stroke%3D%22none%22%2F%3E%3C%2Fsvg%3E"); }
+img[src="all_entry.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h16M4%2012h16M4%2017h16%22%2F%3E%3C%2Fsvg%3E"); }
+img[src="cal.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%225%22%20width%3D%2216%22%20height%3D%2215%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M4%2010h16M8%203v4M16%203v4%22%2F%3E%3C%2Fsvg%3E"); }
+img[src="clock.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233a332b%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%2F%3E%3Cpath%20d%3D%22M12%207.5V12l3%202%22%2F%3E%3C%2Fsvg%3E"); }
+img[src="entry.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23216235%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%203h9l4%204v14H6ZM14%203v5h5M9%2013h7M9%2017h5%22%2F%3E%3C%2Fsvg%3E"); }
+img[src="reply.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23216235%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%204v8a3%203%200%200%200%203%203h11%22%2F%3E%3Cpath%20d%3D%22m15%2011%204%204-4%204%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* ---------- v32 ---------- */
+/* schede dell'elenco su telefono: il numero della voce e le celle vuote dovevano essere nascosti, ma la regola
+   generale delle celle era più specifica e vinceva lei */
+@media screen and (max-width: 720px) {
+  table.listframe.cl-list:has(th.listtitle) tr.cl-row > td.cl-c-id,
+  table.listframe.cl-list:has(th.listtitle) tr.cl-row > td.cl-empty { display: none; }
+}
+/* avviso dell'importazione CSV quando i campi non coincidono */
+.cl-csv-note.cl-csv-warn { color: #8a1c2b; font-weight: 600; }
+
+/* ---------- v33 ---------- */
+/* pagina della voce ed elenco Completo: una riga di codice (<pre>) o una parola lunghissima allargava la pagina
+   fino a migliaia di pixel, anche su computer. Ora vanno a capo; una tabella scritta nel testo più larga dello
+   spazio scorre dentro il proprio riquadro, senza spezzare le parole nelle sue celle. */
+td.messageframe, td.messagelist { overflow-wrap: anywhere; }
+td.messageframe pre, td.messagelist pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+td.messageframe table[border]:not([align]), td.messagelist table[border]:not([align]) { display: block; max-width: 100%; overflow-x: auto; }
+td.messageframe table[border]:not([align]) td, td.messageframe table[border]:not([align]) th,
+td.messagelist table[border]:not([align]) td, td.messagelist table[border]:not([align]) th { overflow-wrap: normal; }
+
+/* elenco su tablet (721-1000 px): con molte colonne (logbook BOND) usciva dallo schermo */
+@media screen and (min-width: 721px) and (max-width: 1000px) {
+  table.listframe.cl-list th.listtitle, table.listframe.cl-list tr.cl-row > td { padding-left: 5px !important; padding-right: 5px !important; font-size: 13px; }
+  table.listframe.cl-list th.listtitle, table.listframe.cl-list th.listtitle a { letter-spacing: 0; font-size: 9.5px; }
+  table.listframe.cl-list tr.cl-row > td { white-space: normal; }
+  table.listframe.cl-list tr.cl-row > td.cl-c-subject { min-width: 100px; }
+}
+
+/* modulo della voce: l'anteprima di un'immagine allegata (larga fino a 720 px) faceva sbordare la pagina su tablet */
+img[name^="att"] { max-width: calc(100vw - 300px) !important; height: auto !important; }
+@media screen and (max-width: 720px) { img[name^="att"] { max-width: calc(100vw - 64px) !important; } }
+
+/* ---------- v34 ---------- */
+/* vista Completo su tablet: la tabella scritta nel testo, anche se scorre nel suo riquadro, allargava comunque la
+   tabella dell elenco che la contiene. Così non partecipa al calcolo della larghezza e prende tutta quella disponibile. */
+td.messageframe table[border]:not([align]), td.messagelist table[border]:not([align]) { width: 0; min-width: 100%; }
+
+/* v35 (Codex 4 #20): tables in the entry text without the border attribute too (pasted from Excel, or with a
+   width set inline by the editor) stay as wide as the text column and scroll sideways; before, an inline
+   width:1600px made the whole list page 1600px wide on a tablet. !important beats the inline width. */
+td.messageframe table:not([align]), td.messagelist table:not([align]) { display: block; width: 0 !important; min-width: 100%; max-width: 100%; overflow-x: auto; box-sizing: border-box; }
+
+/* v36 (Codex 5 #25): a table inside a table of the text (or inside a quote) is a normal table again; in print
+   the tables are normal tables (no scrolling on paper) */
+td.messageframe table table, td.messagelist table table { display: table; width: auto !important; min-width: 0; max-width: none; overflow: visible; }
+@media print {
+  td.messageframe table:not([align]), td.messagelist table:not([align]) { display: table; width: auto !important; min-width: 0; max-width: 100%; overflow: visible; }
+}
+
+/* v37 (Codex 6 #25): the nested-table rule must win over the general one (more specific selector) */
+td.messageframe table table:not([align]), td.messagelist table table:not([align]), td.messageframe table table, td.messagelist table table { display: table; width: auto !important; min-width: 0; max-width: none; overflow: visible; }
+
+/* v38 (Opus 13 #1): in print the editor tables (with border) are normal tables too: the v33/v34 rules for
+   table[border] are more specific than the v36 print rule, so on paper they stayed in a scrolling box, cut right */
+@media print {
+  td.messageframe table[border]:not([align]), td.messagelist table[border]:not([align]),
+  td.messageframe table:not([align]), td.messagelist table:not([align]) { display: table !important; width: auto !important; min-width: 0 !important; max-width: 100% !important; overflow: visible !important; }
+}
+
+/* v39 (Opus 14 #4): the .menu1 rule (font-size 0, transparent, to hide the "|") also hid ELOG's
+   "Bozza salvata alle hh:mm" next to the buttons */
+#saved1, #saved2 { color: var(--ink-3, #6b6b6b) !important; font-size: 11px !important; margin-left: 8px; }
+
+/* v40 (Opus 24 #2): the phone and tablet rules are for the screen only: an A4 page is about 700 px wide, so in
+   print the list came out as phone cards, without column titles and entry numbers */
+
+/* v42 (Codex 46 #4): menu "Ordina per" sopra le schede, solo sugli schermi stretti */
+.cl-sort { display: none; }
+@media screen and (max-width: 720px) {
+  .cl-sort { display: block; width: 100%; margin: 6px 0 10px; padding: 9px 10px; font-size: 15px; color: var(--ink);
+             background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-sm); }
+}
+/* v42 (Codex 46 #7): la finestra del calendario non ha il margine grande delle pagine (tagliava le ultime settimane) */
+body.calwindow { padding: 6px !important; }
+
+/* v43 (Codex 61 #4): il corpo delle voci nella vista Ad albero espansa (td.cl-tbody, fix43) si adatta allo schermo
+   come nella vista Completo: immagini ridotte alla larghezza, tabelle con scorrimento proprio */
+td.cl-tbody { overflow-wrap: anywhere; }
+td.cl-tbody img { max-width: 100%; height: auto; }
+td.cl-tbody table:not([align]) { display: block; width: 0 !important; min-width: 100%; max-width: 100%; overflow-x: auto; box-sizing: border-box; }
+td.cl-tbody table table { display: table; width: auto !important; min-width: 0; max-width: none; overflow: visible; }
+@media print {
+  td.cl-tbody table:not([align]) { display: table; width: auto !important; min-width: 0; max-width: 100%; overflow: visible; }
+}
+
+/* v44 (Codex 62 #4, #5): nell'albero espanso anche le righe preformattate vanno a capo, e una tabella dentro una
+   tabella (per esempio in una citazione) torna normale, con un selettore abbastanza specifico da prevalere */
+td.cl-tbody pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+td.cl-tbody table table:not([align]) { display: table; width: auto !important; min-width: 0; max-width: none; overflow: visible; }
+
+/* v45: a table of the text sits in a box as wide as the column (it scrolls sideways on a phone): the border="1" of
+   the table was drawn on that box, a frame up to the right edge around much narrower cells. The cells have their own
+   borders. Not on paper and not for nested tables, which are normal tables. */
+@media screen {
+  td.messageframe table[border]:not([align]), td.messagelist table[border]:not([align]), td.cl-tbody table[border]:not([align]) { border: 0; }
+  td.messageframe table table[border]:not([align]), td.messagelist table table[border]:not([align]), td.cl-tbody table table[border]:not([align]) { border: 1px solid var(--line); }
+}
+
+/* v46: le immagini di una voce (nel testo e tra gli allegati) appaiono come miniature; un clic apre l'immagine grande
+   in una finestra (tema v100). Sulla carta restano grandi. Le faccine (icons/) non sono toccate. */
+@media screen {
+  td.messageframe img:not([src*="icons/"]), td.messagelist img:not([src*="icons/"]), td.cl-tbody img:not([src*="icons/"]),
+  td.attachmentframe img {
+    max-width: min(320px, 100%) !important; max-height: 240px !important; height: auto !important;
+    object-fit: contain; object-position: left top; cursor: zoom-in; border-radius: 6px;
+  }
+  td.messageframe img:focus-visible, td.messagelist img:focus-visible, td.cl-tbody img:focus-visible { outline: 3px solid #8a1c2b; outline-offset: 2px; }
+}
+dialog.cl-foto { border: 0; padding: 0; margin: auto; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+                 background: transparent; color: #fffdfa; overflow: hidden; }
+dialog.cl-foto::backdrop { background: rgba(34, 29, 23, .88); }
+dialog.cl-foto[open] { display: flex; flex-direction: column; }
+.cl-foto-testa { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: 14px; }
+.cl-foto-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-foto-testa a, .cl-foto button { color: #fffdfa !important; background: transparent; border: 1px solid rgba(255, 253, 250, .45); border-radius: 8px;
+                 min-width: 44px; min-height: 44px; padding: 0 14px; font: inherit; line-height: 42px; cursor: pointer; text-decoration: none; box-sizing: border-box; white-space: nowrap; }
+.cl-foto-testa a:hover, .cl-foto button:hover { background: #8a1c2b; border-color: #8a1c2b; }
+.cl-foto-testa a:focus-visible, .cl-foto button:focus-visible { outline: 3px solid #fffdfa; outline-offset: 2px; }
+.cl-foto-corpo { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 16px 16px; }
+.cl-foto-corpo figure { flex: 1; min-width: 0; height: 100%; margin: 0; display: flex; align-items: center; justify-content: center; }
+.cl-foto-corpo img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 4px; }
+@media screen and (max-width: 720px) {
+  .cl-foto-corpo { position: relative; padding: 0 8px 64px; }
+  .cl-foto-corpo button { position: absolute; bottom: 10px; left: 16px; }
+  .cl-foto-corpo button + figure + button { left: auto; right: 16px; }
+}
+
+/* v47: una conversazione si legge tutta di seguito, come in un forum (tema v101): l'elenco resta in alto, sotto ci sono
+   tutte le voci, ognuna con la sua testata. Sulla carta esce solo la voce aperta, come prima. */
+td.cl-post-cella { padding: 22px 0 0; background: var(--bg); }
+.cl-post-testa { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; padding: 12px 20px; scroll-margin-top: 10px; }
+.cl-post-testa:focus { outline: none; }
+.cl-post-titolo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.cl-post-titolo h2 { flex: 1 1 260px; min-width: 0; margin: 0; font-size: 16px; line-height: 1.35; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.cl-post-n { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.cl-post-titolo nav { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13.5px; }
+.cl-post-titolo nav a { color: #8a1c2b; font-weight: 600; padding: 4px 0; text-decoration: none; }
+.cl-post-titolo nav a:hover { text-decoration: underline; }
+td.cl-post-nota { padding: 18px 20px; color: var(--ink-2); font-size: 14px; }
+td.thread.cl-salta { cursor: pointer; }
+@media screen and (max-width: 720px) {
+  .cl-post-testa { padding: 12px 14px; }
+  .cl-post-titolo nav a { padding: 8px 0; }
+}
+@media print { tr.cl-altra, tr.cl-post-riga, tr.cl-post-avviso { display: none !important; } }
+
+/* v48: righe ad albero = data e ora, oggetto, autore a destra */
+td.cl-al .cl-al-data { color: var(--ink-2); font-variant-numeric: tabular-nums; margin-right: .9em; white-space: nowrap; }
+td.cl-al .cl-al-aut { float: right; margin-left: 2em; color: var(--ink-2); white-space: nowrap; }
+@media print { td.cl-al .cl-al-aut { color: #000; } }
+
+/* v49: contenuto degli allegati di testo chiuso in un riquadro che si apre */
+details.cl-att-testo > summary { cursor: pointer; color: var(--brand-ink); font-weight: 600; padding: 2px 0; width: max-content; max-width: 100%; }
+details.cl-att-testo > summary:hover { text-decoration: underline; }
+details.cl-att-testo[open] > summary { margin-bottom: 8px; }
+details.cl-att-testo > pre.messagepre { max-height: 32em; overflow: auto; }
+@media print { details.cl-att-testo:not([open]) { display: none; } }
+/* v50 (Codex 92 #6): aperto, sul foglio il contenuto si stampa tutto, senza riquadro scorrevole */
+@media print { details.cl-att-testo > pre.messagepre { max-height: none; overflow: visible; } }
+
+/* v51: "Ultime voci" larga come la tabella dei logbook (.selframe), non quanto lo schermo */
+.cl-latest { box-sizing: border-box; width: 70%; min-width: min(520px, 100%); max-width: 900px; }
+@media screen and (max-width: 680px) { .cl-latest { width: 100%; } }

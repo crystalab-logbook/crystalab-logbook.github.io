@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="ROBOTS" content="NOINDEX, NOFOLLOW"><title>ELOG Logbook Selection</title>
+<link rel="icon" href="/favicon.png" type="image/png"></head>
+<body>
+<noscript>Per aprire il logbook serve JavaScript.</noscript>
+<script>
+/* Prima apertura: accende il motore del logbook (elog-sw.js) e ricarica. Dalla volta dopo questa pagina non si vede piu'. */
+(function () {
+  var dillo = function (t) { document.body.textContent = t; };
+  if (!('serviceWorker' in navigator)) { dillo('Questo browser, o questa finestra in incognito, non permette di aprire il logbook. Aprilo in una finestra normale di Chrome, Edge, Firefox o Safari.'); return; }
+  var fatto = false, vai = function () { if (!fatto) { fatto = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', vai);
+  navigator.serviceWorker.register('/elog-sw.js', { scope: '/', updateViaCache: 'none' }).then(function () { return navigator.serviceWorker.ready; }).then(function () {
+    if (navigator.serviceWorker.controller) { dillo('Pagina non trovata.'); return; }
+    /* ricarica forzata (Ctrl+Maiusc+R): il motore c'e' ma questa pagina lo salta: si ricarica una volta */
+    var ora = Date.now(), l = []; try { l = JSON.parse(sessionStorage.getItem('logbook-ricarica') || '[]').filter(function (t) { return ora - t < 20000; }); l.push(ora); sessionStorage.setItem('logbook-ricarica', JSON.stringify(l)); } catch (e) { l = [ora]; }
+    if (l.length < 5) setTimeout(vai, 1000); else dillo('Il logbook non si avvia. Premi F5, oppure chiudi questa scheda e riaprila.');
+  }).catch(function (e) { dillo(/Security|NotAllowed/.test(e.name) ? 'Il browser blocca i dati di questo sito: permetti i cookie e i dati dei siti per questo indirizzo, poi premi F5.' : 'Il logbook non si avvia: controlla la connessione e premi F5. (' + e.message + ')'); });
+})();
+</script>
+</body></html>

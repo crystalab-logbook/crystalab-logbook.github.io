@@ -1,0 +1,215 @@
+<script type="text/javascript">
+<!--
+
+var submitted = false;
+var entry_modified = false;
+var draft_modified = false;
+var last_key = 0;
+
+var in_asend = false;
+
+function chkform(button)
+{
+  if (last_key == 13) {
+    var ret = confirm('Inviare davvero questa voce?');
+    if (!ret) {
+      last_key = 0;
+      return false;
+    }
+  }
+
+%%NUMERICI%%  try {
+    if (document.form1.Subject.value == "") {
+      alert("Per favore inserisci l'attributo 'Subject' ");
+      document.form1.Subject.focus();
+      return false;
+    }
+  }
+  catch(err) {
+  }
+
+  if (autoSaveTimer != null)
+    clearTimeout(autoSaveTimer);
+  button.disabled = true;
+  button.value = "Attendere...";
+  submitted = true;
+  document.getElementById("form1").elements['cmd'][0].value = "Invia";
+  document.getElementById("form1").submit();
+  return true;
+}
+
+function mark_submitted()
+{
+  if (autoSaveTimer != null)
+    clearTimeout(autoSaveTimer);
+  submitted = true;
+  return true;
+}
+
+function check_delete()
+{
+  var ret = confirm('Eliminare davvero questa voce?');
+  if (ret) {
+    mark_submitted()
+    document.form1.jcmd.value='XDelete';
+    return true;
+  }
+  return false;
+}
+
+function chkupload()
+{
+  if (document.form1.attfile.value == "") {
+    alert("Non è stato specificato nessun allegato");
+    return false;
+  }
+  mark_submitted();
+  return true;
+}
+
+function cond_submit()
+{
+  submitted = true;
+  document.form1.submit();
+}
+
+function save_draft()
+{
+  if (autoSaveTimer != null)
+    clearTimeout(autoSaveTimer);
+  asend();
+  draft_modified = false;
+  return false;
+}
+
+function beforeunload(e)
+{
+  if (!submitted)
+    e.returnValue = "Se lasci questa pagina perderai le modifiche non salvate";
+}
+
+function unload()
+{
+%%SBLOCCO%%}
+
+var autoSaveTimer;
+var checkTextTimer;
+var oldText;
+
+var initialText;
+
+function mod(e)
+{
+  if (!draft_modified)
+    autoSaveTimer = setTimeout(save_draft, 10000);
+  entry_modified = true;
+  draft_modified = true;
+  window.status = "L'elemento è stato modificato";
+  document.form1.entry_modified.value = "1";
+  document.title = '%%TITOLO%% - Modificato';
+  if (document.getElementById('restore') != undefined)
+     document.getElementById('restore').disabled = false;
+}
+
+function checkText()
+{
+  if (checkTextTimer == null) {
+    checkTextTimer = setTimeout(checkText, 1000);
+    return;
+  }
+  clearTimeout(checkTextTimer);
+  if (typeof(CKEDITOR) != 'undefined')
+    t = CKEDITOR.instances.Text.getData();
+   else
+    t = document.form1.Text.value;
+  if (oldText == null)
+    oldText = t;
+  if (initialText == null)
+    initialText = t;
+  if (oldText != t)
+    mod();
+  oldText = t;
+  checkTextTimer = setTimeout(checkText, 1000);
+}
+
+function restoreText()
+{
+  if (initialText != null) {
+    if (confirm('Vuoi ripristinare il testo originale?'+'\n'+'Le modifiche attuali andranno perse.')) {
+      if (typeof(CKEDITOR) != 'undefined')
+        CKEDITOR.instances.Text.setData(initialText);
+      else
+        document.form1.Text.value = initialText;
+    }
+  }
+}
+
+function kp(e)
+{
+  last_key = (e.which) ? e.which : event.keyCode;
+  mod();
+}
+
+function switch_smileys()
+{
+   s = document.getElementById('smileyRow');
+   i = document.getElementById('smileyIcon');
+   if (s.style.display == 'none') {
+     s.style.display = 'table-row';
+     i.src = 'icons/eld_smile.png';
+   } else {
+     s.style.display = 'none';
+     i.src = 'icons/elc_smile.png';
+   }
+}
+
+function init_resize()
+{
+   window.onresize = resize_textarea;
+   resize_textarea();
+}
+
+function resize_textarea()
+{
+   p = $id('TextParent');
+   t = p.getBoundingClientRect().top;
+   if (!!document.documentMode) // IE
+      height = window.innerHeight - t - 210;
+   else
+      height = window.innerHeight - t - 205;
+   if (height < 300)
+      height = 300;
+   width = window.innerWidth;
+   if (width < 300)
+      width = 300;
+   width = width - 8;
+   if (typeof(CKEDITOR) != 'undefined')
+      CKEDITOR.instances.Text.resize(width, height);
+   else {
+      document.form1.Text.style.height = height+6+"px";
+      document.form1.Text.style.width = width-6+"px";
+   }
+}
+
+function ToggleAll(attrib)
+{
+  for (var i = 0; i < document.form1.elements.length; i++) {
+    if (document.form1.elements[i].type == 'checkbox' && document.form1.elements[i].disabled == false) {
+      a = document.form1.elements[i].name;
+      a = a.substring(0, attrib.length);
+      if (a == attrib)
+        document.form1.elements[i].checked = !(document.form1.elements[i].checked);
+    }
+  }
+}
+
+var CKEditorLang = 'it';
+var browser = "Safari";
+var logbook = "%%LB%%";
+var next_attachment = %%PROSSIMO%%;
+var page_title = '%%TITOLO%%';
+
+window.onbeforeunload = beforeunload;
+
+//-->
+</script>

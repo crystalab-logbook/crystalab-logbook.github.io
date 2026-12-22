@@ -1,0 +1,29 @@
+# Cinque volte al giorno fa una piccola richiesta al database, perche' il piano gratuito sospende i progetti fermi.
+# Se il database non risponde il controllo fallisce e GitHub avvisa per email.
+name: Sveglia del database
+on:
+  schedule:
+    - cron: '17 5,9,13,17,21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  sveglia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chiama il database
+        run: |
+          url=$(sed -n "s/^const COLLEGAMENTO.*url: '\([^']*\)'.*/\1/p" elog/collegamento.js)
+          chiave=$(sed -n "s/^const COLLEGAMENTO.*chiave: '\([^']*\)'.*/\1/p" elog/collegamento.js)
+          if [ -z "$url" ]; then echo "Sito non ancora collegato: niente da fare"; exit 0; fi
+          curl -fsS --retry 3 --retry-delay 20 --max-time 60 -X POST "${url%/}/rest/v1/rpc/sveglia" \
+            -H "apikey: $chiave" -H "Content-Type: application/json" -d '{}'
+      # GitHub spegne i controlli programmati dopo 60 giorni senza modifiche al sito: questo li tiene accesi
+      - name: Resta acceso
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sveglia.yml/enable"
