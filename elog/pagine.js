@@ -1,5 +1,5 @@
 /* Le pagine: lo stesso HTML che scrive elogd (il programma del server), riga per riga.
-   La grafica sta tutta nei file originali: elog.css, modern-v51.css, crystalab-polish-v109.js e l'editor. */
+   La grafica sta tutta nei file originali: elog.css, modern-v53.css, crystalab-polish-v111.js e l'editor. */
 'use strict';
 const Pagine = (() => {
   const due = n => String(n).padStart(2, '0');
@@ -38,7 +38,7 @@ const Pagine = (() => {
 <meta name="ROBOTS" content="NOINDEX, NOFOLLOW">
 <title>${titolo}</title>
 <link rel="stylesheet" type="text/css" href="elog.css">
-<link rel="stylesheet" type="text/css" href="modern-v51.css">
+<link rel="stylesheet" type="text/css" href="modern-v53.css">
 <link rel="shortcut icon" href="favicon.ico" />
 <link rel="icon" href="favicon.png" type="image/png" />
 ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" href="elog.rdf" />\n` : ''}${o.aperta ? '' : '</head>\n'}`;
@@ -50,28 +50,8 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
   const primo = n => n.gruppo ? primo(n.figli[0]) : n;
   const dentro = (n, lb) => n.gruppo ? n.figli.some(f => dentro(f, lb)) : n === lb;
   const nb = s => s.replace(/ /g, '&nbsp;');
-  /* albero dei logbook: sulla pagina iniziale e, da 1200 px, a sinistra dentro i logbook (fermo mentre si scorre) */
-  const RAMI = `.cl-albero ul { list-style: none; margin: 0; padding: 0; }
-.cl-albero > ul > li + li { margin-top: 12px; }
-.cl-albero ul ul { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line-2); }
-.cl-albero span, .cl-albero a { display: block; padding: 3px 8px; overflow-wrap: anywhere; }
-.cl-albero span { font-weight: 700; color: var(--ink); }
-.cl-albero a, .cl-albero a:visited { color: var(--ink-2); border-radius: 6px; }
-.cl-albero a:hover { background: var(--brand-soft); color: var(--brand-ink); text-decoration: none; }
-.cl-albero a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-.cl-albero a[aria-current], .cl-albero a[aria-current]:visited { color: var(--brand-ink); font-weight: 700; }`;
-  const DENTRO = `<style>
-${RAMI}
-.cl-albero { display: none; }
-@media screen and (min-width: 1200px) {
-  body { padding-left: 272px; }
-  .cl-albero { display: block; position: fixed; left: 24px; top: 20px; bottom: 20px; width: 224px; overflow-y: auto; font-size: 14px; line-height: 1.35; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
-  img[name^="att"] { max-width: calc(100vw - 548px) !important; }
-}
-</style>`;
-  const alberello = (nodi, su, qui) => '<ul>' + nodi.map(n => '<li>' + (n.gruppo ? `<span>${n.gruppo}</span>` + alberello(n.figli, su, qui) : `<a href="${su}${lbEnc(n.nome)}${su && '/'}"${n === qui ? ' aria-current="page"' : ''}>${n.nome.replace(/&/g, '&amp;')}</a>`) + '</li>').join('\n') + '</ul>';
   function titolo(lb, utente, extra) {
-    let h = DENTRO + `<nav class="cl-albero" aria-label="Logbook">${alberello(ALBERO, '../', lb)}</nav>\n` + '<table class="frame" cellpadding="0" cellspacing="0"><!-- show_standard_title -->\n\n', liv = ALBERO;
+    let h = '<table class="frame" cellpadding="0" cellspacing="0"><!-- show_standard_title -->\n\n', liv = ALBERO;
     while (liv) {
       let prossimo = null;
       h += '<tr><td class="tabs">\n';
@@ -92,38 +72,13 @@ ${RAMI}
 `;
   }
 
-  /* ---- pagina iniziale: la pagina nasce con l'intestazione nel riquadro (telefono); da 861 px ALLARGA la porta nella barra in alto e mostra l'albero ---- */
-  const CASA = `<style>
-${RAMI}
-body:not(.cl-largo) .cl-barra, body:not(.cl-largo) .cl-albero, .cl-largo .cl-testata, .cl-barra .crystalab-welcome p { display: none; }
-body.cl-largo { padding: 0; }
-.cl-largo .cl-barra { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 8px 24px; background: linear-gradient(to right, var(--surface) 30%, transparent 75%), var(--crystalab-lattice-header) right center / 120px 69px repeat-x, var(--surface); border-bottom: 2px solid var(--brand); }
-.cl-largo .cl-barra .crystalab-brand { display: inline-flex; align-items: center; gap: 12px; font-size: 19px; line-height: 1.25; font-weight: 700; color: var(--brand-ink); text-decoration: none; }
-.cl-largo .cl-barra .crystalab-brand img { display: block; width: 40px; height: 40px; border-radius: 8px; }
-.cl-largo .cl-barra .crystalab-brand small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
-.cl-largo .cl-barra .crystalab-brand:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
-.cl-largo .cl-barra .cl-search-home { margin: 0; flex: 0 1 320px; }
-.cl-largo .cl-corpo { display: grid; grid-template-columns: 232px minmax(0, 900px); justify-content: center; align-items: start; gap: 32px; padding: 24px 24px 32px; }
-.cl-largo .cl-corpo .selframe { width: 100%; margin: 0; }
-.cl-largo .cl-corpo .cl-latest { width: auto; max-width: none; margin-left: 0; margin-right: 0; }
-.cl-largo .cl-albero { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; font-size: 14px; line-height: 1.35; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
-@media print { .cl-largo .cl-albero { display: none; } .cl-largo .cl-barra { position: static; } .cl-largo .cl-corpo { display: block; } }
-</style>`;
-  const ALLARGA = `<script>(function () {
-  var m = window.matchMedia('(min-width: 861px)'), barra = document.querySelector('.cl-barra'), testata = document.querySelector('.cl-testata .dlgtitle');
-  function forma() { var da = m.matches ? testata : barra, a = m.matches ? barra : testata; while (da.firstChild) a.appendChild(da.firstChild); document.body.classList.toggle('cl-largo', m.matches); }
-  forma(); if (m.addEventListener) m.addEventListener('change', forma); else m.addListener(forma);
-})();</script>`;
+  /* ---- pagina iniziale ---- */
   function home(conti) {
     let h = testa('ELOG Logbook Selection') + `<body>
-${CASA}
-<header class="cl-barra"></header>
-<div class="cl-corpo">
-<nav class="cl-albero" aria-label="Logbook">${alberello(ALBERO, '')}</nav>
-<main>
+
 <table class="selframe" cellspacing=0 align=center>
-<tr class="cl-testata"><td colspan=13 class="dlgtitle">
-<div class="crystalab-welcome"><a class="crystalab-brand" href="https://crystalab.unife.it/" title="Sito Crystal Lab"><img src="crystalab-logo.png" width="48" height="48" alt="Logo Crystalab"><span>Crystalab Logbook<small>Ferrara &middot; UniFe &amp; INFN</small></span></a><p>Seleziona il logbook a cui accedere.</p></div></td></tr>
+<tr><td colspan=13 class="dlgtitle">
+<div class="crystalab-welcome"><a class="crystalab-brand" href="https://crystalab.unife.it/" title="Sito Crystal Lab"><img src="crystalab-logo.png" width="48" height="48" alt="Logo Crystalab"><span>Crystalab Logbook<small>Ferrara &middot; UniFe &amp; INFN</small></span></a><p>Seleziona il logbook a cui accedere.</p></div><script defer src="/crystalab-polish-v111.js"></script></td></tr>
 <tr>
 <th colspan=10 class="seltitle">Registro</th>
 <th class="seltitle">Elementi</th>
@@ -143,7 +98,7 @@ ${CASA}
       }
     };
     righe(ALBERO, 0);
-    return h + '</table>\n</main></div>' + ALLARGA + '<script defer src="/crystalab-polish-v109.js"></script>' + RECUPERO + '</body>\n</html>\n\n';
+    return h + '</table>' + RECUPERO + '</body>\n</html>\n\n';
   }
 
   /* collegamento dell'email "password dimenticata": il codice sta dopo il #, cosi' non viaggia in rete */
