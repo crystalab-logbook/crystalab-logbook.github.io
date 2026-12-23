@@ -72,6 +72,8 @@ const GUAI = {
   troppi_nome: 'Troppi tentativi con questo nome utente: aspetta un quarto d\'ora, oppure entra scrivendo l\'indirizzo email.',
   grande: 'Il file &egrave; troppo grande.',
   da_fuori: 'Questo comando non arriva da una pagina del logbook: non &egrave; stato eseguito. Riapri il logbook e ripeti da l&igrave;.',
+  solo_autore: 'Questa voce l\'ha scritta un\'altra persona: pu&ograve; modificarla o eliminarla solo chi l\'ha scritta, o un amministratore. Puoi per&ograve; <b>rispondere</b>.',
+  risposte_altrui: 'Questa voce ha risposte scritte da altri, che si cancellerebbero insieme: pu&ograve; eliminarla solo un amministratore. Niente &egrave; stato eliminato.',
   solo_admin: 'Questa operazione &egrave; riservata agli amministratori del logbook.',
   utente_esiste: 'Questo nome utente esiste gi&agrave;: scegline un altro.',
   email_esiste: 'Questo indirizzo email &egrave; gi&agrave; usato da un altro utente.',
@@ -403,7 +405,7 @@ async function voce(lb, io, id, p) {
     const j = verso === 'next' ? (v ? i + 1 : i) : (i < 0 ? n : i) - 1;
     return j < 0 ? vai(lb, o[0].id + '?first=1') : j >= n || (verso === 'next' && i < 0) ? vai(lb, o[n - 1].id + '?last=1') : vai(lb, o[j].id);
   }
-  return html(Pagine.voce(lb, io, v, Object.assign({ id, p, mappa }, v ? await allegati([v], false, true) : {})));
+  return html(Pagine.voce(lb, io, v, Object.assign({ id, p, mappa, mia: mia(v, io) }, v ? await allegati([v], false, true) : {})));
 }
 
 /* ---- scrivere ---- */
@@ -411,6 +413,7 @@ const gettone = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.
 async function modulo(lb, io, { cmd, id, p }) {
   const { voci, mappa } = await carica(lb), v = id && mappa.get(id);
   if (id && !v) return html(Pagine.voce(lb, io, null, { id, p }));
+  if (cmd === 'Modifica' && !mia(v, io)) throw new Guaio('solo_autore');
   if (cmd === 'Nuovo' && !p.ignore) { const b = voci.filter(x => x.bozza && x.bozza === io.nome && x.data > Date.now() - 7 * 864e5); if (b.length) return html(Pagine.bozze(lb, b)); }
   const d = { lb: lb.nome, origine: id || 0, data: Date.now(), attr: {}, att: [], testo: lb.testo, ver: '0', tok: gettone(), nuova: true };
   if (cmd === 'Modifica') Object.assign(d, { modifica: id, data: v.data, attr: v.attr, att: v.att, testo: v.testo, nuova: !!v.nuova, ver: String(v.versione || 1) });
@@ -501,6 +504,7 @@ const TESTO_UGUALE = '--- mantieni il testo originale ---';
 async function moduloMolte(lb, io, p, d) {
   const { mappa } = await carica(lb), ids = scelti(p).filter(i => mappa.has(i)), albero = p.crystalab_mode === 'threaded', tutte = albero ? sotto(ids, mappa) : ids;
   if (!ids.length) return html(Pagine.errore('Questo elemento &egrave; stato cancellato'), 404);
+  if (tutte.some(i => !mia(mappa.get(i), io))) throw new Guaio('solo_autore');
   const attr = {}; for (const c of lb.campi) { const v = tutte.map(i => mappa.get(i).attr[c.n] || ''); attr[c.n] = v.every(x => x === v[0]) ? v[0] : Pagine.MANTIENI; }
   const ver = i => mappa.get(i).versione || 1, scelte = []; for (let k = 0; k < +p.nsel; k++) if (mappa.has(+p['s' + k])) scelte.push({ k, id: +p['s' + k], ver: p['crystalab_mv' + k] || ver(+p['s' + k]) });
   return html(Pagine.modulo(lb, io, Object.assign({ lb: lb.nome, data: Date.now(), attr, att: [], testo: TESTO_UGUALE, molte: { nsel: +p.nsel, scelte, albero, lastcmd: p.lastcmd, rv: albero ? p.crystalab_rv || tutte.map(i => i + ':' + ver(i)).join(',') : '', rimostra: !!d } }, await allegati([]), d)));
@@ -536,11 +540,15 @@ async function cancella(lb, ids, conRisposte, attese, mappa) {
   else for (const i of conRisposte ? sotto(ids, mappa) : ids) { const v = await Archivio.voce(lb.nome, i); if (!v) continue; if (!conRisposte) for (const x of await Archivio.voci(lb.nome)) if (x.padre === i) { x.padre = v.padre; await Archivio.salva(x); } await Archivio.elimina(lb.nome, i); }
   await buttaLiberi(lb, file).catch(() => {});
 }
+/* chi puo' cambiare una voce: lo decide il database, qui si evita di aprire pagine inutili */
+const mia = (v, io) => !IN_RETE || !v || !!io.admin || (v.autore ? v.autore === io.id : (v.attr || {}).Author === io.nome);
 const scelti = p => { const r = []; for (let i = 0; i < +p.nsel; i++) if (p['s' + i]) r.push(+p['s' + i]); return r; };
 async function elimina(lb, id, p) {
-  const { voci, mappa } = await carica(lb), ids = (id ? [id] : scelti(p)).filter(i => mappa.has(i)), albero = p.crystalab_mode === 'threaded';
+  const { voci, mappa } = await carica(lb), ids = (id ? [id] : scelti(p)).filter(i => mappa.has(i)), albero = p.crystalab_mode === 'threaded', io = await Archivio.io();
   if (p.confirm === 'No') return vai(lb, id || (p.lastcmd || ''));
   if (!ids.length) return html(Pagine.errore(id ? 'Questo elemento &egrave; stato cancellato' : 'Nessun elemento selezionato per la cancellazione'), 404);
+  if (ids.some(i => !mia(mappa.get(i), io))) throw new Guaio('solo_autore');
+  if ((id || albero) && sotto(ids, mappa).some(i => !mia(mappa.get(i), io))) throw new Guaio('risposte_altrui');
   if (/^S[iì]/.test(p.confirm || '')) {
     /* si elimina solo quello che la pagina di conferma ha mostrato */
     const giu = !!id || albero, tutte = giu ? sotto(ids, mappa) : ids, attese = Object.fromEntries((p.crystalab_dv || '').split(',').filter(Boolean).map(x => x.split(':').map(Number)));

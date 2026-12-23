@@ -327,7 +327,7 @@ logbook = "${lbEnc(lb.nome)}";
 <body OnLoad="document.onkeypress=browse;">
 ${M.testa}<form name="form1" method="GET" action="${id}">
 
-` + titolo(lb, utente) + menuVoce(id);
+` + titolo(lb, utente) + menuVoce(id, d.mia);
     if (v.padre || v.figli.length) {
       let testaId = v.id; while (d.mappa.get(testaId).padre && d.mappa.get(d.mappa.get(testaId).padre)) testaId = d.mappa.get(testaId).padre;
       h += '<tr><td><table width="100%" border="0" cellpadding="0" cellspacing="0">\n' + ramo(lb, d.mappa.get(testaId), 0, { evid: v.id, espandi: 1 }, d.mappa) + '</table>\n</td></tr>\n';
@@ -338,7 +338,7 @@ ${M.testa}<form name="form1" method="GET" action="${id}">
     if (p.error && !p.suppress) h += `<tr><td class="errormsg" colspan=2>${p.error === 'posta_troppa' ? 'La voce è salvata, ma nell\'ultima ora sono partite troppe email: gli iscritti non sono stati avvisati' : p.error === 'posta_ignota' ? 'La voce è salvata, ma la rete è caduta: non si sa se gli iscritti sono stati avvisati via email' : 'La voce è salvata, ma non è stato possibile avvisare gli iscritti via email'}</td></tr>\n`;
     else if (p.mail0 && !p.suppress) { h += '<tr><td class="notifymsg" colspan=2>'; for (let i = 0; p['mail' + i]; i++) h += `Email inviata a <b>${esc(p['mail' + i])}</b><br>\n`; h += '</tr>\n'; }
     if (p.suppress) h += '<tr><td class="notifymsg" colspan=2>Disattivato l\'invio di e-mail</td></tr>\n';
-    if (v.bozza) h += `<tr><td nowrap colspan=2 class="errormsg">Questa è una bozza: modificala e inviala per renderla definitiva\n&nbsp;<input type=button value="Modifica" onClick="window.location.href='${id}?cmd=Modifica';"></td></tr>\n`;
+    if (v.bozza && d.mia !== false) h += `<tr><td nowrap colspan=2 class="errormsg">Questa è una bozza: modificala e inviala per renderla definitiva\n&nbsp;<input type=button value="Modifica" onClick="window.location.href='${id}?cmd=Modifica';"></td></tr>\n`;
     h += '<tr><td class="attribhead">\n' + lb.campi.map(c => `<input type=hidden name="${c.n}" value="${esc(v.attr[c.n])}">\n`).join('');
     h += `<input type=hidden name=browsing value=1>\nID messaggio:&nbsp;<b>${id}</b>\n&nbsp;&nbsp;&nbsp;&nbsp;Ora inserimento:&nbsp;<b>${quando(v.data)}</b>\n`;
     if (v.padre) h += `&nbsp;&nbsp;&nbsp;&nbsp;In risposta a:&nbsp;<b><a href="${v.padre}">${v.padre}</a></b>\n`;
@@ -369,9 +369,9 @@ ${M.testa}<form name="form1" method="GET" action="${id}">
     }
     return h + '\r\n</table><!-- show_standard_title -->\r\n' + fine() + '</form>\n</body></html>\r\n';
   }
-  function menuVoce(id) {
+  function menuVoce(id, mia) {
     const f = (n, a, img, s) => `<input type=image name=cmd_${n} alt="${a}"${s}title="${a}" src="${img}.png">\n`;
-    const c = ['Nuovo', 'Modifica', 'Elimina', 'Rispondi', 'Duplica', 'Cerca', 'Configurazione', 'Esci', 'Aiuto'];
+    const c = ['Nuovo', 'Modifica', 'Elimina', 'Rispondi', 'Duplica', 'Cerca', 'Configurazione', 'Esci', 'Aiuto'].filter(x => mia !== false || !/^(Modifica|Elimina)$/.test(x));
     return '<tr><td class="menuframe">\n<table width="100%" border="0" cellpadding="0" cellspacing="0">\n<tr>\n<td class="menu1a">\n' +
       f('first', 'Prima voce, Ctrl-Home', 'first', '  ') + f('previous', 'Voce precedente, Ctrl-PagSu', 'previous', '  ') + f('next', 'Voce successiva, Ctrl-PagGiù', 'next', ' ') + f('last', 'Ultima voce, Ctrl-Fine', 'last', ' ') +
       `</td>\n<td class="menu1">\n&nbsp;<a href=".?id=${id}">Elenca</a>&nbsp;\n|\n` + c.map(x => `&nbsp;<a href="${id}?cmd=${x}">${x}</a>&nbsp;\n`).join('|\n') + '\n</td>\n\n</table></td></tr>\n\n';
