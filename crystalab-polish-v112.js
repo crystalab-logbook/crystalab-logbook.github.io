@@ -1548,6 +1548,7 @@
     }
     lega();
     editor.on('contentDom', lega);      /* dopo Sorgente, Ripristina o Duplica il documento e' nuovo */
+    editor._clCarica = carica;          /* la usa il pulsante della fotocamera (telefono) */
   }
   /* un testo trascinato sul riquadro degli allegati non e' un file: dnd.js toglieva la riga degli allegati */
   (function () {
