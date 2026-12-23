@@ -102,12 +102,13 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
   }
 
   /* collegamento dell'email "password dimenticata": il codice sta dopo il #, cosi' non viaggia in rete */
-  const RECUPERO = `<script>(function () { var r = function () { if (/^#recupero=\\w+$/.test(location.hash)) location.replace('/?cmd=Dimenticata&gettone=' + location.hash.slice(10)); }; r(); window.addEventListener('hashchange', r); })();</script>`;
+  /* e quello dell'email di conferma: il lasciapassare che porta si toglie dall'indirizzo e si spegne subito */
+  const RECUPERO = `<script>(function () { var r = function () { if (/^#recupero=\\w+$/.test(location.hash)) location.replace('/?cmd=Dimenticata&gettone=' + location.hash.slice(10)); else if (/^#(.*&)?access_token=/.test(location.hash)) { var t = new URLSearchParams(location.hash.slice(1)).get('access_token'), fine = function () { location.replace('/?cmd=Confermato'); }; history.replaceState(null, '', '/'); fetch('${COLLEGAMENTO.url}/auth/v1/logout?scope=local', { method: 'POST', keepalive: true, headers: { apikey: '${COLLEGAMENTO.chiave}', Authorization: 'Bearer ' + t } }).then(fine, fine); } else if (/^#(.*&)?error(_code)?=/.test(location.hash)) location.replace('/?cmd=Confermato&no=1'); }; r(); window.addEventListener('hashchange', r); })();</script>`;
   function accesso(redir, errore, nome) {
     let c = M.accesso.replace('name=redir value=""', () => `name=redir value="${esc(redir)}"`);
     if (nome) c = c.replace('name="uname" value=""', () => `name="uname" value="${esc(nome)}"`);
-    if (errore) c = c.replace('</td></tr>', () => '</td></tr>\n<tr><td class="dlgerror">Nome utente o password non validi!</td></tr>');
-    return testa('ELOG Entra') + c.replace('</body>', () => RECUPERO + '</body>');
+    if (errore) c = c.replace('</td></tr>', () => '</td></tr>\n<tr><td class="dlgerror">Nome utente o password non validi!' + (IN_RETE && nome && !/@/.test(nome) ? '<br>Se &egrave; la prima volta su questo computer, scrivi l\'indirizzo email al posto del nome utente.' : '') + '</td></tr>');
+    return testa('ELOG Entra') + c.replace('</body>', () => RECUPERO + "<script>try { sessionStorage.removeItem('crystalab-albero'); } catch (e) {}</script></body>");
   }
 
   const errore = t => `<!DOCTYPE html>

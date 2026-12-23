@@ -92,7 +92,9 @@ const GUAI = {
   admin_te_stesso: 'Nella riga &laquo;Admin user&raquo; manca il tuo nome utente: resteresti senza accesso alla configurazione. Niente &egrave; stato salvato.',
   password_corta: 'La password deve avere almeno 6 caratteri',
   registrazione_spenta: 'La registrazione dal sito &egrave; spenta: chiedi all\'amministratore del logbook.',
-  conferma_accesa: 'L\'indirizzo email di questo utente non &egrave; confermato: l\'amministratore deve spegnere &laquo;Confirm email&raquo; nel pannello di Supabase.',
+  conferma_accesa: 'L\'indirizzo email di questo utente non &egrave; confermato: apri il collegamento nell\'email di conferma (guarda anche nello spam), poi entra.',
+  conferma_rimandata: 'Il tuo indirizzo email non &egrave; ancora confermato: ti &egrave; appena stata mandata un\'altra email di conferma. Apri il collegamento che contiene (guarda anche nello spam), poi entra.',
+  conferma_ferma: 'Non &egrave; stato possibile mandare l\'email di conferma: la registrazione <b>non</b> &egrave; riuscita. Riprova pi&ugrave; tardi o scrivi a un amministratore del logbook.',
   configurazione_cambiata: 'La configurazione &egrave; stata cambiata nel frattempo da un altro amministratore: niente &egrave; stato salvato. Copia le tue modifiche e riapri la pagina.',
   logbook_occupato: 'Nel database ci sono gi&agrave; voci di un logbook con questo nome (tolto in passato): scegli un altro nome.',
   base_cambiata: 'Mentre importavi, altri hanno scritto nel logbook. Nessuna voce &egrave; stata importata: riprova.',
@@ -173,7 +175,9 @@ async function pubbliche(req, p, io, lb) {
     return html(Pagine.avviso('ELOG ripristino password', 'Se l\'utente esiste, &egrave; stata inviata una email di recupero password'));
   }
   if (/^(Crea nuovo utente|New user)$/.test(p.cmd || '') || p.newuser) return html(Pagine.nuovoUtente(io && lb));
-  if (p.cmd === 'Richiesto') return html(Pagine.richiesto());
+  if (p.cmd === 'Richiesto') return html(Pagine.richiesto(IN_RETE));
+  /* qui porta il collegamento dell'email di conferma */
+  if (p.cmd === 'Confermato') return html(Pagine.avviso('ELOG Registrazione', p.no ? 'Questo collegamento &egrave; scaduto o &egrave; gi&agrave; stato usato.<br>\nProva a entrare: se l\'indirizzo non &egrave; ancora confermato riceverai un\'altra email.<br><br><a href="/">Entra nel logbook</a>' : 'Il tuo indirizzo email &egrave; confermato.<br>\nPotrai entrare appena l\'amministratore avr&agrave; attivato il tuo account.<br><br><a href="/">Entra nel logbook</a>'));
   if (p.new_user_name !== undefined || req.method === 'POST' && p.cmd === 'Annulla' && !io) {
     if (p.cmd === 'Annulla') return casa();
     if (p.cmd !== 'Salva' || p.cfgpage) return null;
@@ -220,10 +224,12 @@ async function servi(req, u, nome, via, nPezzi) {
   if (Config.negato(nome)) return html(Pagine.errore('L\'utente "' + Pagine.esc(io.login) + '" non ha accesso a questo logbook'), 403);
   lb = trovaLb(nome); if (!lb) return html(Pagine.errore('Il logbook <b>' + nome.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b> non esiste'), 404);
   /* il tema lo chiede prima di salvare: risponde bene solo se l'archivio condiviso e' raggiungibile */
-  if (p.acmd === 'ClPing') { if (IN_RETE) await Archivio.aggiorna(true).catch(e => { if (e.codice !== 'disco') throw e; }); return piano('CLOK\n'); }
+  if (p.acmd === 'ClPing') { if (IN_RETE) await Archivio.aggiorna(true).catch(e => { if (e.codice !== 'disco') throw e; }); const r = piano('CLOK\n'); r.headers.set('X-Chi', String(io.id)); return r; }
   if (p.jcmd === 'Unlock') return piano('');
   if (via === 'cal.html') return html(Pagine.calendario(p));
   if (via === 'elog.rdf') return piano(Pagine.rss(lb, (await carica(lb)).voci.filter(v => !(v.bozza && v.nuova)).sort(perData).reverse().slice(0, 15), u.origin), 'text/xml');
+  /* voce appena scritta da un altro (per esempio aperta dall'email): si chiedono le novita' prima di dire che non esiste */
+  { const q = /^(\d+)(\/\d+)?$/.exec(via); if (q && IN_RETE && !await Archivio.voce(lb.nome, +q[1])) await novita(true); }
   /* "12/1": il primo allegato della voce 12 */
   { const q = /^(\d+)\/(\d+)$/.exec(via), v = q && await Archivio.voce(lb.nome, +q[1]), a = v && (v.att || [])[+q[2] - 1]; if (a) return vai(lb, a.slice(0, 13) + '/' + encodeURIComponent(a.slice(14))); if (v) return html(Pagine.errore(`Attachment #${q[2]} of entry #${v.id} not found`), 404); }
   if (/^\d{6}_\d{6}[\/_]/.test(via)) return allegato(lb, via);

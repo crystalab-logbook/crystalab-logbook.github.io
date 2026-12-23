@@ -75,6 +75,9 @@ if (IN_RETE) (() => {
   /* la richiesta e' partita ma la risposta non e' arrivata: puo' essere riuscita lo stesso */
   const dubbio = e => { throw e.codice === 'rete' && navigator.onLine !== false ? new Guaio('esito_ignoto', e.message) : e; };
 
+  /* voci: se la risposta si perde si rimanda una volta; il database riconosce lo stesso invio (gettone) e non lo doppia */
+  const sicura = (nome, dati) => funzione(nome, dati).catch(async e => { if (e.codice !== 'rete' || navigator.onLine === false) throw e; await new Promise(k => setTimeout(k, 1000)); return funzione(nome, dati).catch(dubbio); });
+
   /* funzioni che si usano senza essere entrati */
   async function libera(nome, dati) {
     const r = await vai_('/rest/v1/rpc/' + nome, { method: 'POST', headers: { apikey: COLLEGAMENTO.chiave, 'Content-Type': 'application/json' }, body: JSON.stringify(dati) }), j = await r.json().catch(() => null);
@@ -122,9 +125,9 @@ if (IN_RETE) (() => {
     leggi, scrivi, aggiorna,
     voci: lb => tx('voci', 'readonly', s => lb ? s.getAll(IDBKeyRange.bound([lb, 0], [lb, Infinity])) : s.getAll()),
     voce: (lb, id) => tx('voci', 'readonly', s => s.get([lb, id])),
-    async nuova(v) { const t = turno; return metti(await funzione('nuova_voce', { v: inviabile(v) }), t); },
-    async salva(v, attesa) { const t = turno; await metti(await funzione('salva_voce', { v: inviabile(v), attesa: +attesa || 0 }), t); },
-    async reinvia(v, attesa) { const t = turno; return metti(await funzione('reinvia_voce', { v: inviabile(v), attesa: +attesa || 0 }), t, v.id); },
+    async nuova(v) { const t = turno; return metti(await sicura('nuova_voce', { v: inviabile(v) }), t); },
+    async salva(v, attesa) { const t = turno; await metti(await sicura('salva_voce', { v: inviabile(v), attesa: +attesa || 0 }), t); },
+    async reinvia(v, attesa) { const t = turno; return metti(await sicura('reinvia_voce', { v: inviabile(v), attesa: +attesa || 0 }), t, v.id); },
     async cancella(lb, ids, conRisposte, attese) { await funzione('elimina_voci', { p_lb: lb, p_ids: ids, con_risposte: !!conRisposte, attese }).catch(e => { throw e.codice === 'rete' ? new Guaio('esito_ignoto') : e; }); await rileggi(); },
     info: (lb, nome) => tx('info', 'readonly', s => s.get(lb + '/' + nome)),
     async file(lb, nome) {
@@ -164,7 +167,10 @@ if (IN_RETE) (() => {
       nome = nome.trim().toLowerCase(); if (!nome || !parola) throw new Guaio('negato');
       /* si entra con l'email, o col nome utente: vale l'indirizzo usato qui l'ultima volta, poi nome@dominio */
       const noti = (await leggi('noti')) || {}, prove = nome.includes('@') ? [nome] : [...new Set([noti[nome], ...String(COLLEGAMENTO.dominio || '').split(',').map(d => d.trim() && nome + '@' + d.trim())].filter(Boolean))];
-      let s = null; for (const email of prove) try { s = await entra('password', { email, password: parola }); break; } catch (e) { if (e.codice !== 'negato') throw e; }
+      let s = null; for (const email of prove) try { s = await entra('password', { email, password: parola }); break; } catch (e) {
+        if (e.codice === 'conferma_accesa') { const r = await vai_('/auth/v1/resend', { method: 'POST', headers: { apikey: COLLEGAMENTO.chiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'signup', email }) }).catch(() => null); if (r && r.ok) throw new Guaio('conferma_rimandata'); }
+        if (e.codice !== 'negato') throw e;
+      }
       if (!s) throw new Guaio('negato');
       const prima = await leggi('padrone'); if (prima !== s.chi) await svuota();
       await scrivi('padrone', s.chi); await scrivi('sessione', Object.assign(s, { fine: Date.now() + (ricorda ? 41 : 1) * 864e5 }));
@@ -185,9 +191,11 @@ if (IN_RETE) (() => {
     async registra(d, attivo) {
       const r = await vai_('/auth/v1/signup', { method: 'POST', headers: { apikey: COLLEGAMENTO.chiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: d.email.toLowerCase(), password: d.parola, data: { login: d.login.toLowerCase(), nome: d.nome } }) }).catch(dubbio);
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Guaio(/Database error/i.test(j.msg || j.message || '') ? 'utente_esiste' : { user_already_exists: 'email_esiste', email_exists: 'email_esiste', weak_password: 'password_corta', signup_disabled: 'registrazione_spenta', email_provider_disabled: 'registrazione_spenta', email_address_invalid: 'email_non_valida', email_address_not_authorized: 'conferma_accesa', over_email_send_rate_limit: 'conferma_accesa' }[j.error_code] || (r.status === 429 ? 'troppi' : r.status >= 500 ? 'esito_ignoto' : 'database'), j.msg || j.message);
+      if (!r.ok) throw new Guaio(/Database error/i.test(j.msg || j.message || '') ? 'utente_esiste' : /confirmation (e-?)?mail/i.test(j.msg || j.message || '') ? 'conferma_ferma' : { user_already_exists: 'email_esiste', email_exists: 'email_esiste', weak_password: 'password_corta', signup_disabled: 'registrazione_spenta', email_provider_disabled: 'registrazione_spenta', email_address_invalid: 'email_non_valida', email_address_not_authorized: 'conferma_ferma', over_email_send_rate_limit: 'conferma_ferma' }[j.error_code] || (r.status === 429 ? 'troppi' : r.status >= 500 ? 'esito_ignoto' : 'database'), j.msg || j.message);
+      /* con la conferma accesa Supabase risponde "ok" anche se l'email c'e' gia', con un utente finto senza identita' */
+      const ids = (j.user || j).identities; if (Array.isArray(ids) && !ids.length) throw new Guaio('email_esiste');
       if (!attivo) return;
-      if (_agg) await _agg.catch(() => {}); await aggiorna(true).catch(dubbio); const u = (await Archivio.utenti()).find(x => x.email === d.email.toLowerCase()); if (!u) throw new Guaio('email_esiste');
+      if (_agg) await _agg.catch(() => {}); await aggiorna(true).catch(dubbio); const u = (await Archivio.utenti()).find(x => x.email === d.email.toLowerCase() && x.login === d.login.toLowerCase()); if (!u) throw new Guaio('email_esiste');
       await Archivio.salvaUtente(Object.assign({}, u, { attivo: true }));
     },
     async salvaUtente(d) { await funzione('salva_utente', { p: { id: d.id, login: d.login, nome: d.nome, email: d.email, attivo: !!d.attivo, iscrizioni: d.iscrizioni || [] } }).catch(dubbio); await rileggi(); },

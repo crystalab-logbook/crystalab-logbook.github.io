@@ -226,7 +226,7 @@ function dndInit()
                                   e.preventDefault();
                                   });
    
-   d = $id('holder');
+   d = $id('holder'); if (!d) return;   /* modifica di piu' voci insieme: niente allegati */
    d.addEventListener('dragover', dragover);
    d.addEventListener('dragenter', dragenter);
    d.addEventListener('dragleave', dragleave);

@@ -117,7 +117,7 @@ ${Pagine.testo_alto()}<form name="form1" id="form1" method="POST" action="." enc
 
 </form></center></body></html>
 `;
-  const richiesto = () => pagina('ELOG Registrazione', '') + dlg + '<tr><td colspan=2 class="dlgtitle">\nLa tua richiesta è stata inoltrata all\'amministratore.' + '<br>\nPotrai entrare appena l\'amministratore avrà attivato il tuo account.' + '</td></tr></table>\n' + fine() + chiudi;
+  const richiesto = conferma => pagina('ELOG Registrazione', '') + dlg + '<tr><td colspan=2 class="dlgtitle">\nLa tua richiesta è stata inoltrata all\'amministratore.' + (conferma ? '<br>\nTi è stata mandata un\'email: apri il collegamento che contiene per confermare il tuo indirizzo (guarda anche nello spam).' : '') + '<br>\nPotrai entrare appena l\'amministratore avrà attivato il tuo account.' + (conferma ? '<br>\nLa prima volta usa l\'indirizzo email al posto del nome utente.' : '') + '</td></tr></table>\n' + fine() + chiudi;
 
   /* io: chi e' collegato; u: la scheda mostrata */
   function configurazione(lb, io, u, utenti, o) {

@@ -19,7 +19,13 @@
     riaccendi().then(function () { if (f.requestSubmit) f.requestSubmit(b || undefined); else f.submit(); }, function () { alert('Il logbook non risponde: controlla la connessione e riprova.'); });
   }, true);
   /* "Indietro" ripresenta la pagina com'era: se non e' un modulo si ricarica, cosi' e' aggiornata (e dopo Esci non resta leggibile) */
-  window.addEventListener('pageshow', function (e) { if (e.persisted && !document.querySelector('form[method="POST" i]')) location.reload(); });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    if (!document.querySelector('form[method="POST" i]')) return location.reload();
+    /* un modulo resta com'e', per non perdere il testo; ma non se nel frattempo si e' usciti o e' entrato un altro */
+    var chi = document.querySelector('input[name="crystalab_chi"]'); if (!chi) return;
+    fetch('?acmd=ClPing', { cache: 'no-store' }).then(function (r) { return r.text().then(function (t) { var x = r.headers.get('X-Chi'); if (x ? x !== chi.value : /login_form/.test(t)) { window.onbeforeunload = null; document.body.textContent = ''; location.reload(); } }); }).catch(function () {});
+  });
 })();
 </script>
 <script>
