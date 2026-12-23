@@ -144,7 +144,7 @@ if (IN_RETE) (() => {
     /* false = esiste gia' un file con questo nome (e non si puo' sostituire) */
     async salvaFile(lb, nome, b, sostituisci) {
       const d = await descrivi(nome, b), gia = await Archivio.info(lb, nome), dove = gia && gia.percorso || percorso(lb, nome);
-      const r = await chiedi('/storage/v1/object/allegati/' + dove, { method: 'POST', headers: { 'Content-Type': b.type || 'application/octet-stream', 'x-upsert': sostituisci ? 'true' : 'false', 'cache-control': 'max-age=0' }, body: b }, 300000);
+      const r = await chiedi('/storage/v1/object/allegati/' + dove, { method: 'POST', headers: { 'Content-Type': b.type || 'application/octet-stream', 'x-upsert': sostituisci ? 'true' : 'false', 'cache-control': 'max-age=0' }, body: await b.arrayBuffer() }, 300000);
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
         if (r.status === 409 || String(j.statusCode) === '409') return false;
