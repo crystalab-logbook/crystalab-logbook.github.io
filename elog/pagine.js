@@ -1,5 +1,5 @@
 /* Le pagine: lo stesso HTML che scrive elogd (il programma del server), riga per riga.
-   La grafica sta tutta nei file originali: elog.css, modern-v60.css, crystalab-polish-v120.js e l'editor. */
+   La grafica sta tutta nei file originali: elog.css, modern-v61.css, crystalab-polish-v120.js e l'editor. */
 'use strict';
 const Pagine = (() => {
   const due = n => String(n).padStart(2, '0');
@@ -38,7 +38,7 @@ const Pagine = (() => {
 <meta name="ROBOTS" content="NOINDEX, NOFOLLOW">
 <title>${titolo}</title>
 <link rel="stylesheet" type="text/css" href="elog.css">
-<link rel="stylesheet" type="text/css" href="modern-v60.css">
+<link rel="stylesheet" type="text/css" href="modern-v61.css">
 <link rel="shortcut icon" href="favicon.ico" />
 <link rel="icon" href="favicon.png" type="image/png" />
 ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" href="elog.rdf" />\n` : ''}${o.aperta ? '' : '</head>\n'}`;
