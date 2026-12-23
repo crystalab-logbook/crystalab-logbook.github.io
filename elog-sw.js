@@ -155,7 +155,7 @@ async function home(req) {
   if (IN_RETE && !io) return html(Pagine.accesso(''));
   const conti = {};
   for (const v of (await Archivio.voci()).sort(perData)) { if (v.bozza && v.nuova) continue; const c = conti[v.lb] || (conti[v.lb] = { n: 0 }); c.n++; c.ultima = v; }
-  return html(Pagine.home(conti));
+  return html(Pagine.home(conti, io));
 }
 
 const utente = () => Archivio.io();
