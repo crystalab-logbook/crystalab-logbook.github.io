@@ -10,7 +10,9 @@
   if (!('serviceWorker' in navigator)) { dillo('Questo browser, o questa finestra in incognito, non permette di aprire il logbook. Aprilo in una finestra normale di Chrome, Edge, Firefox o Safari.'); return; }
   var fatto = false, vai = function () { if (!fatto) { fatto = true; location.reload(); } };
   navigator.serviceWorker.addEventListener('controllerchange', vai);
-  navigator.serviceWorker.register('/elog-sw.js', { scope: '/', updateViaCache: 'none' }).then(function () { return navigator.serviceWorker.ready; }).then(function () {
+  /* un file che non arriva al primo colpo non deve fermare il logbook: si riprova da soli, in tutto quattro volte */
+  var accendi = function (n) { return navigator.serviceWorker.register('/elog-sw.js', { scope: '/', updateViaCache: 'none' }).catch(function (e) { if (n < 1 || /Security|NotAllowed/.test(e.name)) throw e; return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return accendi(n - 1); }); }); };
+  accendi(3).then(function () { return navigator.serviceWorker.ready; }).then(function () {
     if (navigator.serviceWorker.controller) { dillo('Pagina non trovata.'); return; }
     /* ricarica forzata (Ctrl+Maiusc+R): il motore c'e' ma questa pagina lo salta: si ricarica una volta */
     var ora = Date.now(), l = []; try { l = JSON.parse(sessionStorage.getItem('logbook-ricarica') || '[]').filter(function (t) { return ora - t < 20000; }); l.push(ora); sessionStorage.setItem('logbook-ricarica', JSON.stringify(l)); } catch (e) { l = [ora]; }
