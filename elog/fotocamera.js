@@ -30,7 +30,7 @@
         campo.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none'; campo.tabIndex = -1; campo.setAttribute('aria-hidden', 'true');
         campo.addEventListener('change', function () {
           var foto = [].slice.call(campo.files || []); if (!foto.length) return;
-          ed._clCarica(foto, punto); campo.value = '';   /* così la stessa foto si può rimettere */
+          (window.crystalabChiedi || function (f, si) { si('testo'); })(foto, function (modo) { ed._clCarica(foto, punto, modo); }); campo.value = '';   /* così la stessa foto si può rimettere */
         });
         document.body.appendChild(campo);   /* fuori dal modulo: non parte insieme alla voce */
       }
