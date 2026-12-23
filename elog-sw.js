@@ -69,6 +69,7 @@ const GUAI = {
   padre_eliminato: 'La voce a cui rispondi &egrave; stata eliminata nel frattempo: la risposta <b>non</b> &egrave; stata salvata. Torna indietro e copia il testo in una voce nuova.',
   non_membro: 'Il tuo utente non &egrave; ancora attivo: chiedi all\'amministratore del logbook di attivarlo.',
   troppi: 'Troppi tentativi di accesso: aspetta qualche minuto e riprova.',
+  troppi_nome: 'Troppi tentativi con questo nome utente: aspetta un quarto d\'ora, oppure entra scrivendo l\'indirizzo email.',
   grande: 'Il file &egrave; troppo grande.',
   da_fuori: 'Questo comando non arriva da una pagina del logbook: non &egrave; stato eseguito. Riapri il logbook e ripeti da l&igrave;.',
   solo_admin: 'Questa operazione &egrave; riservata agli amministratori del logbook.',

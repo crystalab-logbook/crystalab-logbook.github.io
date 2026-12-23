@@ -82,6 +82,7 @@ if (IN_RETE) (() => {
   async function libera(nome, dati) {
     const r = await vai_('/rest/v1/rpc/' + nome, { method: 'POST', headers: { apikey: COLLEGAMENTO.chiave, 'Content-Type': 'application/json' }, body: JSON.stringify(dati) }), j = await r.json().catch(() => null);
     if (!r.ok) throw new Guaio(r.status >= 500 ? 'rete' : j && /^\w+$/.test(j.message || '') ? j.message : 'database', j && j.message);
+    return j;
   }
 
   /* ---- novita' ---- */
@@ -165,11 +166,16 @@ if (IN_RETE) (() => {
     /* ---- persone ---- */
     async entra(nome, parola, ricorda) {
       nome = nome.trim().toLowerCase(); if (!nome || !parola) throw new Guaio('negato');
-      /* si entra con l'email, o col nome utente: vale l'indirizzo usato qui l'ultima volta, poi nome@dominio */
-      const noti = (await leggi('noti')) || {}, prove = nome.includes('@') ? [nome] : [...new Set([noti[nome], ...String(COLLEGAMENTO.dominio || '').split(',').map(d => d.trim() && nome + '@' + d.trim())].filter(Boolean))];
-      let s = null; for (const email of prove) try { s = await entra('password', { email, password: parola }); break; } catch (e) {
+      /* si entra con l'email, o col nome utente: l'indirizzo usato qui l'ultima volta; se non va lo dice il database (solo con la password giusta) */
+      const noti = (await leggi('noti')) || {}; let s = null;
+      const prova = async email => { try { s = await entra('password', { email, password: parola }); } catch (e) {
         if (e.codice === 'conferma_accesa') { const r = await vai_('/auth/v1/resend', { method: 'POST', headers: { apikey: COLLEGAMENTO.chiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'signup', email }) }).catch(() => null); if (r && r.ok) throw new Guaio('conferma_rimandata'); }
         if (e.codice !== 'negato') throw e;
+      } };
+      if (nome.includes('@')) await prova(nome);
+      else {
+        if (noti[nome]) await prova(noti[nome]);
+        if (!s) { const email = await libera('email_accesso', { p_nome: nome, p_parola: parola }); if (email && email !== noti[nome]) await prova(email); }
       }
       if (!s) throw new Guaio('negato');
       const prima = await leggi('padrone'); if (prima !== s.chi) await svuota();

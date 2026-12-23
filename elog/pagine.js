@@ -107,7 +107,7 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
   function accesso(redir, errore, nome) {
     let c = M.accesso.replace('name=redir value=""', () => `name=redir value="${esc(redir)}"`);
     if (nome) c = c.replace('name="uname" value=""', () => `name="uname" value="${esc(nome)}"`);
-    if (errore) c = c.replace('</td></tr>', () => '</td></tr>\n<tr><td class="dlgerror">Nome utente o password non validi!' + (IN_RETE && nome && !/@/.test(nome) ? '<br>Se &egrave; la prima volta su questo computer, scrivi l\'indirizzo email al posto del nome utente.' : '') + '</td></tr>');
+    if (errore) c = c.replace('</td></tr>', () => '</td></tr>\n<tr><td class="dlgerror">Nome utente o password non validi!</td></tr>');
     return testa('ELOG Entra') + c.replace('</body>', () => RECUPERO + "<script>try { sessionStorage.removeItem('crystalab-albero'); } catch (e) {}</script></body>");
   }
 
