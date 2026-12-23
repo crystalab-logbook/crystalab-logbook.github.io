@@ -365,7 +365,7 @@ ${M.testa}<form name="form1" method="GET" action="${id}">
       }
       h += '</td></tr></table></td></tr>\n';
       if (via.has(x.i) || !mostra(x)) continue;
-      h += '<tr><td class="attachmentframe">\n' + (x.ant.length ? x.ant.map(s => `<a name="att${x.i + 1}" href="${u}">\n<img src="${s}" alt="${x.nome}" title="${x.nome}"></a>\n`).join('') + '</td></tr>\n\n' : `<a name="att${x.i + 1}"></a>\n${pre(x.txt)}</td></tr>\n`);
+      h += `<tr><td class="${x.ant.length ? 'attachmentframe' : 'messageframe'}">\n` + (x.ant.length ? x.ant.map(s => `<a name="att${x.i + 1}" href="${u}">\n<img src="${s}" alt="${x.nome}" title="${x.nome}"></a>\n`).join('') + '</td></tr>\n\n' : `<a name="att${x.i + 1}"></a>\n${pre(x.txt)}</td></tr>\n`);
     }
     return h + '\r\n</table><!-- show_standard_title -->\r\n' + fine() + '</form>\n</body></html>\r\n';
   }
