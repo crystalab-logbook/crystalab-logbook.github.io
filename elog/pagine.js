@@ -50,8 +50,28 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
   const primo = n => n.gruppo ? primo(n.figli[0]) : n;
   const dentro = (n, lb) => n.gruppo ? n.figli.some(f => dentro(f, lb)) : n === lb;
   const nb = s => s.replace(/ /g, '&nbsp;');
+  /* albero dei logbook: sulla pagina iniziale e, da 1200 px, a sinistra dentro i logbook (fermo mentre si scorre) */
+  const RAMI = `.cl-albero ul { list-style: none; margin: 0; padding: 0; }
+.cl-albero > ul > li + li { margin-top: 12px; }
+.cl-albero ul ul { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line-2); }
+.cl-albero span, .cl-albero a { display: block; padding: 3px 8px; overflow-wrap: anywhere; }
+.cl-albero span { font-weight: 700; color: var(--ink); }
+.cl-albero a, .cl-albero a:visited { color: var(--ink-2); border-radius: 6px; }
+.cl-albero a:hover { background: var(--brand-soft); color: var(--brand-ink); text-decoration: none; }
+.cl-albero a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.cl-albero a[aria-current], .cl-albero a[aria-current]:visited { color: var(--brand-ink); font-weight: 700; }`;
+  const DENTRO = `<style>
+${RAMI}
+.cl-albero { display: none; }
+@media screen and (min-width: 1200px) {
+  body { padding-left: 272px; }
+  .cl-albero { display: block; position: fixed; left: 24px; top: 20px; bottom: 20px; width: 224px; overflow-y: auto; font-size: 14px; line-height: 1.35; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  img[name^="att"] { max-width: calc(100vw - 548px) !important; }
+}
+</style>`;
+  const alberello = (nodi, su, qui) => '<ul>' + nodi.map(n => '<li>' + (n.gruppo ? `<span>${n.gruppo}</span>` + alberello(n.figli, su, qui) : `<a href="${su}${lbEnc(n.nome)}${su && '/'}"${n === qui ? ' aria-current="page"' : ''}>${n.nome.replace(/&/g, '&amp;')}</a>`) + '</li>').join('\n') + '</ul>';
   function titolo(lb, utente, extra) {
-    let h = '<table class="frame" cellpadding="0" cellspacing="0"><!-- show_standard_title -->\n\n', liv = ALBERO;
+    let h = DENTRO + `<nav class="cl-albero" aria-label="Logbook">${alberello(ALBERO, '../', lb)}</nav>\n` + '<table class="frame" cellpadding="0" cellspacing="0"><!-- show_standard_title -->\n\n', liv = ALBERO;
     while (liv) {
       let prossimo = null;
       h += '<tr><td class="tabs">\n';
@@ -74,6 +94,7 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
 
   /* ---- pagina iniziale: la pagina nasce con l'intestazione nel riquadro (telefono); da 861 px ALLARGA la porta nella barra in alto e mostra l'albero ---- */
   const CASA = `<style>
+${RAMI}
 body:not(.cl-largo) .cl-barra, body:not(.cl-largo) .cl-albero, .cl-largo .cl-testata, .cl-barra .crystalab-welcome p { display: none; }
 body.cl-largo { padding: 0; }
 .cl-largo .cl-barra { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 8px 24px; background: linear-gradient(to right, var(--surface) 30%, transparent 75%), var(--crystalab-lattice-header) right center / 120px 69px repeat-x, var(--surface); border-bottom: 2px solid var(--brand); }
@@ -86,14 +107,6 @@ body.cl-largo { padding: 0; }
 .cl-largo .cl-corpo .selframe { width: 100%; margin: 0; }
 .cl-largo .cl-corpo .cl-latest { width: auto; max-width: none; margin-left: 0; margin-right: 0; }
 .cl-largo .cl-albero { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; font-size: 14px; line-height: 1.35; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
-.cl-largo .cl-albero ul { list-style: none; margin: 0; padding: 0; }
-.cl-largo .cl-albero > ul > li + li { margin-top: 12px; }
-.cl-largo .cl-albero ul ul { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line-2); }
-.cl-largo .cl-albero span, .cl-largo .cl-albero a { display: block; padding: 3px 8px; overflow-wrap: anywhere; }
-.cl-largo .cl-albero span { font-weight: 700; color: var(--ink); }
-.cl-largo .cl-albero a, .cl-largo .cl-albero a:visited { color: var(--ink-2); border-radius: 6px; }
-.cl-largo .cl-albero a:hover { background: var(--brand-soft); color: var(--brand-ink); text-decoration: none; }
-.cl-largo .cl-albero a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 @media print { .cl-largo .cl-albero { display: none; } .cl-largo .cl-barra { position: static; } .cl-largo .cl-corpo { display: block; } }
 </style>`;
   const ALLARGA = `<script>(function () {
@@ -101,13 +114,12 @@ body.cl-largo { padding: 0; }
   function forma() { var da = m.matches ? testata : barra, a = m.matches ? barra : testata; while (da.firstChild) a.appendChild(da.firstChild); document.body.classList.toggle('cl-largo', m.matches); }
   forma(); if (m.addEventListener) m.addEventListener('change', forma); else m.addListener(forma);
 })();</script>`;
-  const alberello = nodi => '<ul>' + nodi.map(n => '<li>' + (n.gruppo ? `<span>${n.gruppo}</span>` + alberello(n.figli) : `<a href="${lbEnc(n.nome)}">${n.nome.replace(/&/g, '&amp;')}</a>`) + '</li>').join('\n') + '</ul>';
   function home(conti) {
     let h = testa('ELOG Logbook Selection') + `<body>
 ${CASA}
 <header class="cl-barra"></header>
 <div class="cl-corpo">
-<nav class="cl-albero" aria-label="Logbook">${alberello(ALBERO)}</nav>
+<nav class="cl-albero" aria-label="Logbook">${alberello(ALBERO, '')}</nav>
 <main>
 <table class="selframe" cellspacing=0 align=center>
 <tr class="cl-testata"><td colspan=13 class="dlgtitle">
