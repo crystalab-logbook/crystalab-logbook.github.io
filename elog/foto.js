@@ -30,11 +30,15 @@
   XMLHttpRequest.prototype.abort = function () { this._logbookInvio = null; return ferma.apply(this, arguments); };
   /* pulsanti "Scegli file" delle pagine: il file scelto si sostituisce con la sua copia in memoria */
   document.addEventListener('change', function (ev) {
-    var c = ev.target, scelti = c && c.type === 'file' && c.files ? Array.prototype.slice.call(c.files) : [];
+    var c = ev.target;
+    if (c && c.type === 'file') setTimeout(function () { inMemoria(c); }, 0);   /* dopo chi corregge i nomi dei file */
+  }, true);
+  function inMemoria(c) {
+    var scelti = c.files ? Array.prototype.slice.call(c.files) : [];
     if (!scelti.length || scelti.reduce(function (s, f) { return s + f.size; }, 0) > 60 * 1048576) return;
     Promise.all(scelti.map(function (f) { return f.arrayBuffer().then(function (b) { return new File([b], f.name, { type: f.type, lastModified: f.lastModified }); }); })).then(function (copie) {
       if (c.files.length !== scelti.length || scelti.some(function (f, i) { return c.files[i] !== f; })) return;   /* nel frattempo ne ha scelto un altro */
       var d = new DataTransfer(); copie.forEach(function (f) { d.items.add(f); }); c.files = d.files;
     }).catch(function () {});
-  }, true);
+  }
 })();
