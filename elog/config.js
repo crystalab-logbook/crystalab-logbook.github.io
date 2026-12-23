@@ -85,10 +85,12 @@ const Config = (() => {
     if (gruppi.length && !tutti.length && lb.length) errori.push('[global] nessun gruppo contiene un logbook');
     return { errori, logbook: lb, albero: gruppi.length ? tutti : lb, accessi: [...new Set(lb.flatMap(l => l.accesso || []))], admin: lista(g.leggi('Admin user').replace(/\s+/g, ',')).map(x => x.toLowerCase()) };
   }
+  /* solo il proprietario vede anche i logbook riservati ad altri: gli altri amministratori no (lo decide comunque il database) */
+  const tutto = io => io.admin && io.proprietario !== false;
   /* mette in uso una configurazione gia' controllata al salvataggio */
   function usa(t, io) {
-    const k = (io ? io.admin ? '*' : io.login : '') + '\n' + t; if (k === testo_) return;
-    const c = costruisci(t), si = l => !io || io.admin || !l.accesso || l.accesso.includes(io.login), pota = l => l.map(n => n.gruppo ? Object.assign({}, n, { figli: pota(n.figli) }) : n).filter(n => n.gruppo ? n.figli.length : si(n));
+    const k = (io ? tutto(io) ? '*' : io.login : '') + '\n' + t; if (k === testo_) return;
+    const c = costruisci(t), si = l => !io || tutto(io) || !l.accesso || l.accesso.includes(io.login), pota = l => l.map(n => n.gruppo ? Object.assign({}, n, { figli: pota(n.figli) }) : n).filter(n => n.gruppo ? n.figli.length : si(n));
     LOGBOOK = c.logbook.filter(si); NEGATI = c.logbook.filter(l => !si(l)).map(l => l.nome.toLowerCase()); ALBERO = pota(c.albero); testo_ = k;
   }
 
