@@ -1,5 +1,5 @@
 /* Le pagine: lo stesso HTML che scrive elogd (il programma del server), riga per riga.
-   La grafica sta tutta nei file originali: elog.css, modern-v53.css, crystalab-polish-v111.js e l'editor. */
+   La grafica sta tutta nei file originali: elog.css, modern-v54.css, crystalab-polish-v112.js e l'editor. */
 'use strict';
 const Pagine = (() => {
   const due = n => String(n).padStart(2, '0');
@@ -38,7 +38,7 @@ const Pagine = (() => {
 <meta name="ROBOTS" content="NOINDEX, NOFOLLOW">
 <title>${titolo}</title>
 <link rel="stylesheet" type="text/css" href="elog.css">
-<link rel="stylesheet" type="text/css" href="modern-v53.css">
+<link rel="stylesheet" type="text/css" href="modern-v54.css">
 <link rel="shortcut icon" href="favicon.ico" />
 <link rel="icon" href="favicon.png" type="image/png" />
 ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" href="elog.rdf" />\n` : ''}${o.aperta ? '' : '</head>\n'}`;
@@ -78,7 +78,7 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
 
 <table class="selframe" cellspacing=0 align=center>
 <tr><td colspan=13 class="dlgtitle">
-<div class="crystalab-welcome"><a class="crystalab-brand" href="https://crystalab.unife.it/" title="Sito Crystal Lab"><img src="crystalab-logo.png" width="48" height="48" alt="Logo Crystalab"><span>Crystalab Logbook<small>Ferrara &middot; UniFe &amp; INFN</small></span></a><p>Seleziona il logbook a cui accedere.</p></div><script defer src="/crystalab-polish-v111.js"></script></td></tr>
+<div class="crystalab-welcome"><a class="crystalab-brand" href="https://crystalab.unife.it/" title="Sito Crystal Lab"><img src="crystalab-logo.png" width="48" height="48" alt="Logo Crystalab"><span>Crystalab Logbook<small>Ferrara &middot; UniFe &amp; INFN</small></span></a><p>Seleziona il logbook a cui accedere.</p></div><script defer src="/crystalab-polish-v112.js"></script></td></tr>
 <tr>
 <th colspan=10 class="seltitle">Registro</th>
 <th class="seltitle">Elementi</th>
