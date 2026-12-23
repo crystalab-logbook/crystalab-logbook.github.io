@@ -588,19 +588,28 @@ async function comandi(req, lb, io, p, fd, u) {
   /* ---- da qui solo amministratori ---- */
   const salva = async (testo, attesa, poi, rinomina) => { const c = Config.costruisci(testo); if (c.errori.length) return html(Pagine.errore('La configurazione ha errori, niente &egrave; stato salvato:<br><br>' + c.errori.join('<br>')), 404); if (rinomina) await Archivio.rinomina(...rinomina, testo, attesa, c.admin); else await Archivio.salvaCfg(testo, attesa, c.admin); return poi(); };
   if (cmd === 'Modifica il file di configurazione' || cmd === 'Cambia [global]') { admin(); const c = await cfg(), g = cmd === 'Cambia [global]'; return html(Pagine.fileCfg(lb, io, { globale: g, testo: Config.sezione(c.testo, g ? 'global' : lb.nome), versione: c.versione })); }
-  if (cmd === 'Salva' && p.cfgpage && p.Text !== undefined) { soloModulo(req); admin(); const c = await cfg(); if (c.versione === +p.crystalab_ver + 1 && Config.cambia(c.testo, p.global ? 'global' : lb.nome, p.Text) === c.testo) return vai(lb, '?cmd=Configurazione'); /* stesso salvataggio ripetuto */ if (c.versione !== +p.crystalab_ver) throw new Guaio('configurazione_cambiata'); return salva(Config.cambia(c.testo, p.global ? 'global' : lb.nome, p.Text), c.versione, () => vai(lb, '?cmd=Configurazione')); }
+  if (cmd === 'Salva' && p.cfgpage && p.Text !== undefined) {
+    soloModulo(req); admin(); const c = await cfg(), scritto = Config.cambia(c.testo, p.global ? 'global' : lb.nome, p.Text);
+    if (c.versione === +p.crystalab_ver + 1 && Config.completa(scritto, c.testo).testo === c.testo) return vai(lb, '?cmd=Configurazione'); /* stesso salvataggio ripetuto */ if (c.versione !== +p.crystalab_ver) throw new Guaio('configurazione_cambiata');
+    /* i logbook scritti a mano nascono qui; se uno con quel nome ha ancora le sue voci, riaprirlo va chiesto: lo fa il pulsante */
+    const { testo, nuovi } = Config.completa(scritto, c.testo), vecchi = nuovi.length ? new Set((await Archivio.voci()).map(v => v.lb.toLowerCase())) : new Set(), gia = nuovi.filter(n => vecchi.has(n.toLowerCase()));
+    if (gia.length) return html(Pagine.errore('Un logbook "' + gia[0].replace(/&/g, '&amp;').replace(/</g, '&lt;') + '" c\'era gi&agrave; e le sue voci sono ancora nel database: per riaprirlo usa il pulsante &laquo;Crea un nuovo logbook&raquo;. Niente &egrave; stato salvato.'), 404);
+    return salva(testo, c.versione, () => nuovi.length === 1 ? Response.redirect(u.origin + '/' + lbEnc(nuovi[0]) + '/?cmd=Configurazione', 302) : nuovi.length ? Response.redirect(u.origin + '/', 302) : vai(lb, '?cmd=Configurazione'));
+  }
   if (cmd === 'Cancella questo logbook') {
     admin(); if (p.confirm === 'No') return vai(lb, '?cmd=Configurazione'); if (!p.confirm) return html(Pagine.togliLb(lb));
     soloModulo(req); const c = await cfg(); return salva(Config.togli(c.testo, lb.nome), c.versione, () => Response.redirect(u.origin + '/', 302));
   }
   if (cmd === 'Rinomina questo logbook' || cmd === 'Crea un nuovo logbook') {
-    admin(); const cambia = cmd[0] === 'R'; let n = (p.lbname || '').trim(), resti = cambia || !n ? null : (await Archivio.voci()).find(v => v.lb.toLowerCase() === n.toLowerCase()); if (resti && !trovaLb(n)) n = resti.lb; if (!n) return html(cambia ? Pagine.rinominaLb() : Pagine.nuovoLb());
+    admin(); const cambia = cmd[0] === 'R'; let n = (p.lbname || '').trim(), resti = cambia || !n ? null : (await Archivio.voci()).find(v => v.lb.toLowerCase() === n.toLowerCase()); if (resti && !trovaLb(n)) n = resti.lb; if (!n) return html(cambia ? Pagine.rinominaLb() : Pagine.nuovoLb(lb));
     soloModulo(req); if (!Config.nomeOk(n)) return html(Pagine.errore('Questo nome non si pu&ograve; usare: niente punteggiatura, salvo punto, trattino e &amp;, e al massimo 60 caratteri.'), 404);
     if (trovaLb(n) && !(cambia && trovaLb(n) === lb && n !== lb.nome)) return html(Pagine.errore('Il logbook "' + n.replace(/&/g, '&amp;') + '" &egrave; gi&agrave; presente, scegli un altro nome'), 404);
     if (!cambia && p.confirm === 'No') return vai(lb, '?cmd=Configurazione');
     /* le voci di un logbook tolto restano nel database: rifarlo le mostra di nuovo, e va detto */
-    const vecchie = cambia || p.confirm || !resti ? 0 : (await Archivio.voci(n)).length; if (vecchie) return html(Pagine.riapriLb(n, p.template, vecchie));
-    const c = await cfg(); return salva(cambia ? Config.rinomina(c.testo, lb.nome, n) : Config.aggiungi(c.testo, n, p.template, lb.nome), c.versione, () => Response.redirect(u.origin + '/' + lbEnc(n) + '/?cmd=Configurazione', 302), cambia && [lb.nome, n]);
+    const vecchie = cambia || p.confirm || !resti ? 0 : (await Archivio.voci(n)).length; if (vecchie) return html(Pagine.riapriLb(n, p.template, vecchie, p.dove || ''));
+    const c = await cfg(), dove = p.dove || '', su = dove.slice(2).toLowerCase();
+    if (!cambia && dove && !(dove[0] === 'l' && trovaLb(su)) && !Config.gruppi(c.testo).some(g => g.nome.toLowerCase() === su)) throw new Guaio('configurazione_cambiata');   /* il posto scelto non c'e' piu' */
+    return salva(cambia ? Config.rinomina(c.testo, lb.nome, n) : Config.aggiungi(c.testo, n, p.template, dove), c.versione, () => Response.redirect(u.origin + '/' + lbEnc(n) + '/?cmd=Configurazione', 302), cambia && [lb.nome, n]);
   }
   return null;
 }

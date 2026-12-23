@@ -76,13 +76,16 @@ const Config = (() => {
     const gruppi = [];
     for (const [k, v] of g.v) {
       const m = /^Group (.+)$/i.exec(k);
-      if (m) { if (/[<>"&]/.test(m[1])) errori.push('[global] il nome di un gruppo non pu&ograve; contenere &lt; &gt; &amp; o virgolette'); gruppi.push({ nome: m[1], di: lista(v) }); } else if (/^Login user$/i.test(k)) { const a = lista(v).map(x => x.toLowerCase()); if (!a.length) errori.push('[global] &laquo;Login user&raquo; &egrave; vuota'); lb.forEach(l => { if (!l.accesso) l.accesso = a; }); } else if (!SERVER.test(k)) errori.push(`[global] l'opzione &laquo;${k.replace(/[<&]/g, '')}&raquo; non &egrave; disponibile in questa versione`);
+      if (m) { if (/[<>"]|&[^;]*;/.test(m[1])) errori.push('[global] il nome di un gruppo non pu&ograve; contenere &lt; &gt; o virgolette'); gruppi.push({ nome: m[1], di: lista(v) }); } else if (/^Login user$/i.test(k)) { const a = lista(v).map(x => x.toLowerCase()); if (!a.length) errori.push('[global] &laquo;Login user&raquo; &egrave; vuota'); lb.forEach(l => { if (!l.accesso) l.accesso = a; }); } else if (!SERVER.test(k)) errori.push(`[global] l'opzione &laquo;${k.replace(/[<&]/g, '')}&raquo; non &egrave; disponibile in questa versione`);
     }
-    for (const l of lb) if (gruppi.some(x => uguali(x.nome, l.nome))) errori.push(`&laquo;${l.nome}&raquo; &egrave; gi&agrave; il nome di un gruppo: scegli un altro nome`);
-    const albero = (x, su) => ({ gruppo: x.nome, figli: x.di.map(n => { const s = gruppi.find(y => uguali(y.nome, n)); if (s) { if (su.includes(s)) { errori.push(`[global] il gruppo &laquo;${n}&raquo; contiene se stesso`); return null; } const r = albero(s, su.concat(s)); return r.figli.length ? r : null; } return lb.find(l => uguali(l.nome, n)) || null; }).filter(Boolean) });
-    const tutti = gruppi.filter(x => !gruppi.some(y => y !== x && y.di.some(n => uguali(n, x.nome)))).map(x => albero(x, [x])).filter(x => x.figli.length);
+    /* un logbook puo' contenerne altri: il gruppo ha il suo stesso nome e per primo contiene lui (Group XRD = XRD, Prove) */
+    for (const l of lb) if (gruppi.some(x => uguali(x.nome, l.nome) && !x.di.some(n => uguali(n, l.nome)))) errori.push(`&laquo;${l.nome}&raquo; &egrave; gi&agrave; il nome di un gruppo: scegli un altro nome`);
+    const suo = n => lb.find(l => uguali(l.nome, n)) || null, solo = r => r && r.figli.length === 1 && !r.figli[0].gruppo && uguali(r.figli[0].nome, r.gruppo) ? r.figli[0] : r;
+    const albero = (x, su) => ({ gruppo: x.nome, figli: x.di.map(n => { if (uguali(n, x.nome) && suo(n)) return suo(n); const s = gruppi.find(y => uguali(y.nome, n)); if (s) { if (su.includes(s)) { errori.push(`[global] il gruppo &laquo;${n}&raquo; contiene se stesso`); return null; } const r = albero(s, su.concat(s)); return r.figli.length ? solo(r) : null; } return suo(n); }).filter(Boolean) });
+    const tutti = gruppi.filter(x => !gruppi.some(y => y !== x && y.di.some(n => uguali(n, x.nome)))).map(x => albero(x, [x])).filter(x => x.figli.length).map(solo);
+    /* un logbook che non sta in nessun gruppo si vede al primo livello, prima dei gruppi */
+    if (gruppi.length) tutti.unshift(...lb.filter(l => !gruppi.some(x => x.di.some(n => uguali(n, l.nome)))));
     if (!lb.length) errori.push('serve almeno un logbook');
-    if (gruppi.length && !tutti.length && lb.length) errori.push('[global] nessun gruppo contiene un logbook');
     return { errori, logbook: lb, albero: gruppi.length ? tutti : lb, accessi: [...new Set(lb.flatMap(l => l.accesso || []))], admin: lista(g.leggi('Admin user').replace(/\s+/g, ',')).map(x => x.toLowerCase()) };
   }
   /* solo il proprietario vede anche i logbook riservati ad altri: gli altri amministratori no (lo decide comunque il database) */
@@ -90,20 +93,45 @@ const Config = (() => {
   /* mette in uso una configurazione gia' controllata al salvataggio */
   function usa(t, io) {
     const k = (io ? tutto(io) ? '*' : io.login : '') + '\n' + t; if (k === testo_) return;
-    const c = costruisci(t), si = l => !io || tutto(io) || !l.accesso || l.accesso.includes(io.login), pota = l => l.map(n => n.gruppo ? Object.assign({}, n, { figli: pota(n.figli) }) : n).filter(n => n.gruppo ? n.figli.length : si(n));
+    const c = costruisci(t), si = l => !io || tutto(io) || !l.accesso || l.accesso.includes(io.login), nega = n => c.logbook.some(l => uguali(l.nome, n) && !si(l)),
+      /* il nome di un logbook riservato non si legge nemmeno come contenitore: restano i suoi logbook aperti a tutti */
+      pota = l => l.flatMap(n => { if (!n.gruppo) return si(n) ? [n] : []; const f = pota(n.figli); return !f.length ? [] : nega(n.gruppo) ? f : [Object.assign({}, n, { figli: f })]; });
     LOGBOOK = c.logbook.filter(si); NEGATI = c.logbook.filter(l => !si(l)).map(l => l.nome.toLowerCase()); ALBERO = pota(c.albero); testo_ = k;
   }
 
   /* ---- modifiche: ricevono e restituiscono il testo intero ---- */
   const cambia = (t, nome, corpo) => { const s = sezioni(t), x = s.find(q => uguali(q.nome, nome)); if (x) x.testo = String(corpo).replace(/\r\n?/g, '\n').replace(/^\n+|\s+$/g, ''); else s.unshift({ nome, testo: corpo }); return scrivi(s); };
-  const gruppiRiga = (t, f) => { const g = sezioni(t).find(q => uguali(q.nome, 'global')); return g ? cambia(t, 'global', g.testo.split('\n').map(r => { const m = /^(\s*Group [^=]+=)(.*)$/i.exec(r); if (!m) return r; const v = f(lista(m[2])); return v.length ? `${m[1]} ${v.join(', ')}` : ''; }).filter((r, i, a) => r || !/^\s*Group /i.test(g.testo.split('\n')[i])).join('\n')) : t; };
+  const gruppiRiga = (t, f) => { const g = sezioni(t).find(q => uguali(q.nome, 'global')); return g ? cambia(t, 'global', g.testo.split('\n').map(r => { const m = /^(\s*Group ([^=]+?)\s*=)(.*)$/i.exec(r); if (!m) return r; const v = f(lista(m[3]), m[2]); return v.length ? `${m[1]} ${v.join(', ')}` : ''; }).filter((r, i, a) => r || !/^\s*Group /i.test(g.testo.split('\n')[i])).join('\n')) : t; };
+  const leggiGruppi = t => { const g = sezioni(t).find(q => uguali(q.nome, 'global')), r = []; if (g) for (const [k, v] of g.v) { const m = /^Group (.+)$/i.exec(k); if (m) r.push({ nome: m[1], di: lista(v) }); } return r; };
+  const BASE = 'Attributes = Author, Subject\nPreset Author = $long_name\nLocked Attributes = Author\nRequired Attributes = Author, Subject';
+  /* le impostazioni di un logbook nuovo: quelle del modello, con il titolo giusto */
+  const comeModello = (m, nome) => !m ? BASE : m.testo.replace(/^(\s*Comment\s*=\s*)(.*)$/im, (r, a, v) => { const k = [m.nome, m.nome.replace(/&/g, '&amp;')].find(x => v.includes(x)); return a + (k ? v.replace(k, () => nome) : nome); });
+  /* mette un logbook in un gruppo ("g:nome") o dentro un altro logbook ("l:nome"); vuoto = primo livello */
+  function metti(t, nome, dove) {
+    const su = dove.slice(2); if (!su) return t;
+    if (leggiGruppi(t).some(g => uguali(g.nome, su))) return gruppiRiga(t, (v, g) => uguali(g, su) ? v.concat(nome) : v);
+    const righe = (sezioni(t).find(q => uguali(q.nome, 'global')) || { testo: '' }).testo.split('\n'); let i = righe.length; while (i && !/^\s*Group /i.test(righe[i - 1])) i--;
+    righe.splice(i || righe.length, 0, `Group ${su} = ${su}, ${nome}`); return cambia(t, 'global', righe.join('\n'));
+  }
+  /* chi scrive a mano un nome nuovo in una riga "Group", o una sezione vuota, crea il logbook come con il pulsante:
+     il modello e' il primo logbook dello stesso gruppo. Un nome che prima era un gruppo non diventa un logbook. */
+  function completa(t, prima) {
+    const s = sezioni(t), g = leggiGruppi(t), eraGruppo = leggiGruppi(prima), era = sezioni(prima), nuovi = [], c = n => s.find(q => uguali(q.nome, n));
+    const modello = n => { for (const x of g) if (x.di.some(y => uguali(y, n))) for (const y of x.di) { const q = c(y); if (q && q.v.length && !nuovi.includes(q.nome)) return q; } return null; };
+    for (const q of s) if (!q.v.length && !uguali(q.nome, 'global') && !era.some(x => uguali(x.nome, q.nome))) { nuovi.push(q.nome); q.testo = comeModello(modello(q.nome), q.nome); }
+    for (const x of g) for (const n of x.di) if (!c(n) && !g.some(y => uguali(y.nome, n)) && !eraGruppo.some(y => uguali(y.nome, n))) { const m = modello(n); nuovi.push(n); s.push({ nome: n, v: [], testo: comeModello(m, n) }); }
+    for (const q of s) if (!uguali(q.nome, 'global') && !nuovi.includes(q.nome) && !era.some(x => uguali(x.nome, q.nome))) nuovi.push(q.nome);
+    return { testo: scrivi(s), nuovi };
+  }
   return {
+    completa, gruppi: leggiGruppi,
     usa, negato: n => NEGATI.includes(String(n).toLowerCase()), costruisci, nomeOk, cambia,
     sezione: (t, nome) => { const s = sezioni(t).find(q => uguali(q.nome, nome)); return s ? s.testo : ''; },
-    togli: (t, nome) => gruppiRiga(scrivi(sezioni(t).filter(s => !uguali(s.nome, nome))), v => v.filter(x => !uguali(x, nome))),
-    rinomina(t, da, a) { const s = sezioni(t); s.find(q => uguali(q.nome, da)).nome = a; return gruppiRiga(scrivi(s), v => v.map(x => uguali(x, da) ? a : x)); },
-    /* come elogd: in fondo al file, copiando il modello, nello stesso gruppo del logbook da cui si parte */
-    aggiungi(t, nome, modello, vicino) { const s = sezioni(t), m = modello && s.find(q => uguali(q.nome, modello)); s.push({ nome, testo: m ? m.testo : 'Attributes = Author, Subject\nPreset Author = $long_name\nLocked Attributes = Author\nRequired Attributes = Author, Subject' }); return gruppiRiga(scrivi(s), v => v.some(x => uguali(x, vicino)) ? v.concat(nome) : v); },
+    /* i logbook che stavano dentro quello tolto salgono al suo posto */
+    togli: (t, nome) => { const q = leggiGruppi(t).find(g => uguali(g.nome, nome)), resto = q ? q.di.filter(x => !uguali(x, nome)) : []; return gruppiRiga(scrivi(sezioni(t).filter(s => !uguali(s.nome, nome))), (v, g) => uguali(g, nome) ? [] : v.flatMap(x => uguali(x, nome) ? resto : x)); },
+    rinomina(t, da, a) { const s = sezioni(t); s.find(q => uguali(q.nome, da)).nome = a; const r = gruppiRiga(scrivi(s), v => v.map(x => uguali(x, da) ? a : x)), g = sezioni(r).find(q => uguali(q.nome, 'global')); return g ? cambia(r, 'global', g.testo.split('\n').map(x => { const m = /^(\s*Group )([^=]+?)(\s*=.*)$/i.exec(x); return m && uguali(m[2], da) ? m[1] + a + m[3] : x; }).join('\n')) : r; },
+    /* come elogd: in fondo al file, copiando il modello */
+    aggiungi(t, nome, modello, dove) { const s = sezioni(t), m = modello && s.find(q => uguali(q.nome, modello)); s.push({ nome, testo: comeModello(m, nome) }); return metti(scrivi(s), nome, dove || ''); },
     /* "Deduci gli attributi": cambia solo l'elenco dei campi; le righe dei campi spariti se ne vanno */
     campi(t, nome, nomi) {
       const c = n => nomi.some(x => uguali(x, n)), corpo = this.sezione(t, nome).split('\n').map(r => {

@@ -205,7 +205,7 @@ function SetAll()
       bottone('Cambia [global]') + bottone('Cancella questo logbook') + bottone('Rinomina questo logbook') + bottone('Crea un nuovo logbook'))) + `<tr><td class="form1">
 <textarea cols=120 rows=30 wrap=virtual name=Text>
 ${esc(d.testo)}</textarea>
-<br><a target="_blank" href="https://elog.psi.ch/elog/config.html">Syntax Help</a></td></tr>
+${d.globale ? '<br><small>Per creare un logbook basta aggiungere il suo nome in una riga &laquo;Group&raquo;: prende le impostazioni del primo logbook dello stesso gruppo.</small>\n' : ''}<br><a target="_blank" href="https://elog.psi.ch/elog/config.html">Syntax Help</a></td></tr>
 <tr><td class="menuframe"><span class="menu1">
 ` + bottone('Salva') + bottone('Annulla') + '</span></td></tr>\n\n</table>\n\n' + fine() + chiudi;
   }
@@ -218,7 +218,13 @@ Sicuro di voler cancellare il logbook '${esc(lb.nome)}'?<br><small>Le sue voci r
 Inserisci un nuovo nome per il logbook</td></tr>
 <tr><td align=center class="dlgform"><input type=text name="lbname"><br><br>
 ` + bottone('Rinomina questo logbook', '', 1) + bottone('Annulla') + '</td></tr>\n\n</table>\n' + fine() + chiudi;
-  const nuovoLb = () => pagina('Crea un nuovo logbook', '') + dlg + `<tr><td class="dlgtitle">
+  /* dove mettere il logbook nuovo: l'albero di adesso; si parte dal gruppo del logbook aperto */
+  const doveLb = lb => {
+    const q = (nodi, su) => { for (const n of nodi) { if (n === lb) return su; const r = n.gruppo && q(n.figli, 'g:' + n.gruppo); if (r) return r; } return ''; }, qui = q(ALBERO, '');
+    const righe = (nodi, l, su) => nodi.map(n => { if (!n.gruppo && n.nome === su) return ''; const v = (n.gruppo ? 'g:' : 'l:') + (n.gruppo || n.nome); return `<option value="${esc(v)}"${v === qui ? ' selected' : ''}>${'&nbsp;&nbsp;&nbsp;&nbsp;'.repeat(l)}${n.gruppo || n.nome}\n` + (n.gruppo ? righe(n.figli, l + 1, n.gruppo) : ''); }).join('');
+    return '<select name=dove>\n<option value="">- nessuno, al primo livello -\n' + righe(ALBERO, 0) + '</select>';
+  };
+  const nuovoLb = lb => pagina('Crea un nuovo logbook', '') + dlg + `<tr><td class="dlgtitle">
 <input type=hidden name=cmd value="Crea un nuovo logbook">
 Crea un nuovo logbook</td></tr>
 <tr><td align=center class="dlgform">
@@ -230,11 +236,15 @@ Utilizza un logbook esistente come modello :
 <option value="">- nessuno -
 ` + LOGBOOK.map(l => `<option value="${esc(l.nome)}">${l.nome}\n`).join('') + `</select>
 </td></tr>
+<tr><td align=center class="dlgform">
+Mettilo dentro : 
+${doveLb(lb)}
+</td></tr>
 
 <tr><td align=center class="dlgform">
 ` + bottone('Crea un nuovo logbook', '', 1) + bottone('Annulla', 'tmp') + '</td></tr>\n\n</table>\n' + fine() + chiudi;
-  const riapriLb = (n, modello, voci) => pagina('Crea un nuovo logbook', '') + dlg + `<tr><td class="dlgtitle">
-<input type=hidden name=cmd value="Crea un nuovo logbook"><input type=hidden name=lbname value="${esc(n)}"><input type=hidden name=template value="${esc(modello)}">
+  const riapriLb = (n, modello, voci, dove) => pagina('Crea un nuovo logbook', '') + dlg + `<tr><td class="dlgtitle">
+<input type=hidden name=cmd value="Crea un nuovo logbook"><input type=hidden name=lbname value="${esc(n)}"><input type=hidden name=template value="${esc(modello)}"><input type=hidden name=dove value="${esc(dove)}">
 Un logbook '${esc(n)}' c'era gi&agrave; ed &egrave; stato tolto: le sue ${voci} voci sono ancora nel database e torneranno visibili. Vuoi riaprirlo?</td></tr>
 <tr><td align=center class="dlgform">` + bottone('Si', 'confirm', 1) + bottone('No', 'confirm', 1) + '</td></tr>\n\n</table>\n' + fine() + chiudi;
 
