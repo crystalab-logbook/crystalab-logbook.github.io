@@ -12,7 +12,7 @@
     for (var i = 0; i < voci.length; i++) {
       var k = voci[i][0], v = voci[i][1], t = '--' + riga + '\r\nContent-Disposition: form-data; name="' + nome(k) + '"';
       if (typeof v === 'string') pezzi.push(t + '\r\n\r\n' + v.replace(/\r\n|\r|\n/g, '\r\n') + '\r\n');
-      else pezzi.push(t + '; filename="' + nome(v.name || 'file') + '"\r\nContent-Type: ' + (v.type || 'application/octet-stream') + '\r\n\r\n', await v.arrayBuffer(), '\r\n');
+      else pezzi.push(t + '; filename="' + nome(v.name) + '"\r\nContent-Type: ' + (v.type || 'application/octet-stream') + '\r\n\r\n', await v.arrayBuffer(), '\r\n');
     }
     pezzi.push('--' + riga + '--\r\n');
     var e = new TextEncoder(), b = pezzi.map(function (p) { return typeof p === 'string' ? e.encode(p) : new Uint8Array(p); }), n = 0, tutto = new Uint8Array(b.reduce(function (s, x) { return s + x.length; }, 0));

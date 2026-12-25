@@ -1,5 +1,5 @@
 /* Le pagine: lo stesso HTML che scrive elogd (il programma del server), riga per riga.
-   La grafica sta tutta nei file originali: elog.css, modern-v62.css, crystalab-polish-v122.js e l'editor. */
+   La grafica sta tutta nei file originali: elog.css, modern-v62.css, crystalab-polish-v123.js e l'editor. */
 'use strict';
 const Pagine = (() => {
   const due = n => String(n).padStart(2, '0');
@@ -78,7 +78,7 @@ ${o.rss ? `<link rel="alternate" type="application/rss+xml" title="${titolo}" hr
 
 <table class="selframe" cellspacing=0 align=center>
 <tr><td colspan=13 class="dlgtitle">
-<div class="crystalab-welcome"${io ? " data-utente" : ""}><a class="crystalab-brand" href="/" title="Pagina iniziale"><img src="crystalab-logo.png" width="48" height="48" alt="Logo Crystalab"><span>Crystalab Logbook<small>Ferrara &middot; UniFe &amp; INFN</small></span></a><p>Seleziona il logbook a cui accedere.</p></div><script defer src="/crystalab-polish-v122.js"></script></td></tr>
+<div class="crystalab-welcome"${io ? " data-utente" : ""}><a class="crystalab-brand" href="/" title="Pagina iniziale"><img src="crystalab-logo.png" width="48" height="48" alt="Logo Crystalab"><span>Crystalab Logbook<small>Ferrara &middot; UniFe &amp; INFN</small></span></a><p>Seleziona il logbook a cui accedere.</p></div><script defer src="/crystalab-polish-v123.js"></script></td></tr>
 <tr>
 <th colspan=10 class="seltitle">Registro</th>
 <th class="seltitle">Elementi</th>
@@ -461,7 +461,7 @@ ${d.nuova ? '<input type=hidden name="new_entry" value="1">\n' : ''}<input type=
     if (d.modifica) h += `<input type="hidden" id="edit_id" name="edit_id" value="${d.modifica}">\n`;
     if (x) h += `<input type="hidden" name="nsel" value="${x.nsel}">\n${x.rimostra ? '<input type="hidden" name="crystalab_redisplay" value="1">\n' : ''}<input type="hidden" name="crystalab_keepsel" value="1">\n${x.lastcmd ? `<input type="hidden" name="lastcmd" value="${esc(x.lastcmd)}">\n` : ''}` +
       x.scelte.map(s => `<input type="hidden" name="s${s.k}" value="${s.id}">\n<input type="hidden" name="crystalab_mv${s.k}" value="${s.ver}">\n`).join('') + `<input type="hidden" name="crystalab_mode" value="${x.albero ? 'threaded' : 'summary'}">\n${x.rv ? `<input type="hidden" name="crystalab_rv" value="${esc(x.rv)}">\n` : ''}<textarea rows=20 cols=112 name="Text" style="width:100%;">\n`;
-    else h += `<input type="hidden" name="crystalab_ver" value="${esc(d.ver)}">\n<input type="hidden" name="crystalab_tok" value="${esc(d.tok)}">\n${d.tolti ? `<input type="hidden" name="crystalab_tolti" value="${esc(d.tolti)}">\n` : ''}<textarea rows=20 cols=112 name="Text" style="width:100%;">\n`;
+    else h += `<input type="hidden" name="crystalab_ver" value="${esc(d.ver)}">\n<input type="hidden" name="crystalab_tok" value="${esc(d.tok)}">\n<input type="hidden" name="crystalab_campi" value="${esc(lb.campi.filter(c => !c.bloccato).map(c => c.n).join('|'))}">\n${d.padre && d.pd ? `<input type="hidden" name="crystalab_pd" value="${esc(d.pd)}">\n` : ''}${d.tolti ? `<input type="hidden" name="crystalab_tolti" value="${esc(d.tolti)}">\n` : ''}<textarea rows=20 cols=112 name="Text" style="width:100%;">\n`;
     h += d.cita ? citazione(d.cita) : esc(d.testo);
     h += '</textarea><br>\n<input type="hidden" name="encoding" value="HTML">\n<br>\n';
     h += `<input type="checkbox"${d.zitto ? ' checked' : ''} name="suppress" id="suppress" value="1"><label for="suppress">Disattiva l'invio di e-mail</label>\n`;

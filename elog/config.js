@@ -102,6 +102,11 @@ const Config = (() => {
   /* ---- modifiche: ricevono e restituiscono il testo intero ---- */
   const cambia = (t, nome, corpo) => { const s = sezioni(t), x = s.find(q => uguali(q.nome, nome)); if (x) x.testo = String(corpo).replace(/\r\n?/g, '\n').replace(/^\n+|\s+$/g, ''); else s.unshift({ nome, testo: corpo }); return scrivi(s); };
   const gruppiRiga = (t, f) => { const g = sezioni(t).find(q => uguali(q.nome, 'global')); return g ? cambia(t, 'global', g.testo.split('\n').map(r => { const m = /^(\s*Group ([^=]+?)\s*=)(.*)$/i.exec(r); if (!m) return r; const v = f(lista(m[3]), m[2]); return v.length ? `${m[1]} ${v.join(', ')}` : ''; }).filter((r, i, a) => r || !/^\s*Group /i.test(g.testo.split('\n')[i])).join('\n')) : t; };
+  /* un gruppo rimasto vuoto sparisce anche dai gruppi che lo contenevano: il suo nome, da solo, diventerebbe un logbook */
+  function senzaVuoti(t, prima) {
+    const c = n => sezioni(t).some(q => uguali(q.nome, n)); let via = leggiGruppi(prima).map(g => g.nome);
+    for (;;) { const ora = leggiGruppi(t), v = via.filter(n => !c(n) && !ora.some(g => uguali(g.nome, n)) && ora.some(g => g.di.some(x => uguali(x, n)))); if (!v.length) return t; t = gruppiRiga(t, d => d.filter(x => !v.some(n => uguali(n, x)))); via = via.concat(v); }
+  }
   const leggiGruppi = t => { const g = sezioni(t).find(q => uguali(q.nome, 'global')), r = []; if (g) for (const [k, v] of g.v) { const m = /^Group (.+)$/i.exec(k); if (m) r.push({ nome: m[1], di: lista(v) }); } return r; };
   const BASE = 'Attributes = Author, Subject\nPreset Author = $long_name\nLocked Attributes = Author\nRequired Attributes = Author, Subject';
   /* le impostazioni di un logbook nuovo: quelle del modello, con il titolo giusto */
@@ -119,7 +124,7 @@ const Config = (() => {
     const s = sezioni(t), g = leggiGruppi(t), eraGruppo = leggiGruppi(prima), era = sezioni(prima), nuovi = [], c = n => s.find(q => uguali(q.nome, n));
     const modello = n => { for (const x of g) if (x.di.some(y => uguali(y, n))) for (const y of x.di) { const q = c(y); if (q && q.v.length && !nuovi.includes(q.nome)) return q; } return null; };
     for (const q of s) if (!q.v.length && !uguali(q.nome, 'global') && !era.some(x => uguali(x.nome, q.nome))) { nuovi.push(q.nome); q.testo = comeModello(modello(q.nome), q.nome); }
-    for (const x of g) for (const n of x.di) if (!c(n) && !g.some(y => uguali(y.nome, n)) && !eraGruppo.some(y => uguali(y.nome, n))) { const m = modello(n); nuovi.push(n); s.push({ nome: n, v: [], testo: comeModello(m, n) }); }
+    for (const x of g) for (const n of x.di) if (!c(n) && !g.some(y => uguali(y.nome, n)) && !eraGruppo.some(y => uguali(y.nome, n) || y.di.some(z => uguali(z, n)))) { const m = modello(n); nuovi.push(n); s.push({ nome: n, v: [], testo: comeModello(m, n) }); }
     for (const q of s) if (!uguali(q.nome, 'global') && !nuovi.includes(q.nome) && !era.some(x => uguali(x.nome, q.nome))) nuovi.push(q.nome);
     return { testo: scrivi(s), nuovi };
   }
@@ -128,7 +133,7 @@ const Config = (() => {
     usa, negato: n => NEGATI.includes(String(n).toLowerCase()), costruisci, nomeOk, cambia,
     sezione: (t, nome) => { const s = sezioni(t).find(q => uguali(q.nome, nome)); return s ? s.testo : ''; },
     /* i logbook che stavano dentro quello tolto salgono al suo posto */
-    togli: (t, nome) => { const q = leggiGruppi(t).find(g => uguali(g.nome, nome)), resto = q ? q.di.filter(x => !uguali(x, nome)) : []; return gruppiRiga(scrivi(sezioni(t).filter(s => !uguali(s.nome, nome))), (v, g) => uguali(g, nome) ? [] : v.flatMap(x => uguali(x, nome) ? resto : x)); },
+    togli: (t, nome) => { const q = leggiGruppi(t).find(g => uguali(g.nome, nome)), resto = q ? q.di.filter(x => !uguali(x, nome)) : []; return senzaVuoti(gruppiRiga(scrivi(sezioni(t).filter(s => !uguali(s.nome, nome))), (v, g) => uguali(g, nome) ? [] : v.flatMap(x => uguali(x, nome) ? resto : x)), t); },
     rinomina(t, da, a) { const s = sezioni(t); s.find(q => uguali(q.nome, da)).nome = a; const r = gruppiRiga(scrivi(s), v => v.map(x => uguali(x, da) ? a : x)), g = sezioni(r).find(q => uguali(q.nome, 'global')); return g ? cambia(r, 'global', g.testo.split('\n').map(x => { const m = /^(\s*Group )([^=]+?)(\s*=.*)$/i.exec(x); return m && uguali(m[2], da) ? m[1] + a + m[3] : x; }).join('\n')) : r; },
     /* come elogd: in fondo al file, copiando il modello */
     aggiungi(t, nome, modello, dove) { const s = sezioni(t), m = modello && s.find(q => uguali(q.nome, modello)); s.push({ nome, testo: comeModello(m, nome) }); return metti(scrivi(s), nome, dove || ''); },

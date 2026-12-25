@@ -120,7 +120,7 @@ if (IN_RETE) (() => {
   /* nome del file nell'archivio: solo caratteri ammessi, reversibile */
   const sicuro_ = s => [...new TextEncoder().encode(s)].map(c => /[A-Za-z0-9._-]/.test(String.fromCharCode(c)) ? String.fromCharCode(c) : '=' + c.toString(16).toUpperCase().padStart(2, '0')).join('');
   const percorso = (lb, nome) => sicuro_(lb) + '/' + sicuro_(nome);
-  const inviabile = v => ({ lb: v.lb, id: v.id, padre: v.padre || 0, attr: v.attr, testo: v.testo, att: v.att || [], gettone: v.gettone || '', bozza: v.bozza || null });
+  const inviabile = v => ({ lb: v.lb, id: v.id, padre: v.padre || 0, padre_data: v.padre_data || null, attr: v.attr, testo: v.testo, att: v.att || [], gettone: v.gettone || '', bozza: v.bozza || null });
 
   Object.assign(Archivio, {
     leggi, scrivi, aggiorna,

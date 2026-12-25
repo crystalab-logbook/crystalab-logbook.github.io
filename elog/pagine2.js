@@ -172,8 +172,8 @@ function chkdeact(c)
 <tr><td colspan="2"><table><tr>
 `;
     const col = Math.min(5, Math.floor(LOGBOOK.length / 16) + 1);
-    LOGBOOK.forEach((l, i) => { h += `${i && i % col === 0 ? '<tr>' : ''}<td><input type=checkbox${(u.iscrizioni || []).includes(l.nome) ? ' checked' : ''} id="lb${i}" name="sub_lb${i}" value="1">\n<label for="lb${i}">${l.nome}</label></td>\n` + (i % col === col - 1 ? '</tr>\n' : ''); });
-    return h.replace(/\n$/, '') + `
+    LOGBOOK.forEach((l, i) => { h += `${i && i % col === 0 ? '<tr>' : ''}<td><input type=checkbox${(u.iscrizioni || []).includes(l.nome) ? ' checked' : ''} id="lb${i}" name="sub_lb${i}" value="${esc(l.nome)}">\n<label for="lb${i}">${l.nome}</label></td>\n` + (i % col === col - 1 ? '</tr>\n' : ''); });
+    return h.replace(/\n$/, '') + `<input type=hidden name=crystalab_lb value="${esc(JSON.stringify(LOGBOOK.map(l => l.nome)))}">
 </tr></table><br />
 <script language="JavaScript" type="text/javascript">
 <!--

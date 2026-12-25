@@ -66,6 +66,7 @@ const GUAI = {
   altro_utente: 'Hai aperto questo modulo con un altro nome utente: <b>niente</b> &egrave; stato salvato, per non firmare la voce con il nome sbagliato. Copia il testo, poi apri una voce nuova.',
   disco: 'Lo spazio del browser su questo computer &egrave; pieno: libera spazio sul disco e riprova.',
   eliminata: 'Questa voce &egrave; stata eliminata nel frattempo: le tue modifiche <b>non</b> sono state salvate. Torna indietro e copia il testo in una voce nuova.',
+  campi_cambiati: 'Mentre scrivevi un amministratore ha cambiato i campi di questo logbook, e uno di quelli che hai compilato non c\'&egrave; pi&ugrave;: <b>niente</b> &egrave; stato salvato. Torna indietro, copia quello che hai scritto e riapri la voce.',
   padre_eliminato: 'La voce a cui rispondi &egrave; stata eliminata nel frattempo: la risposta <b>non</b> &egrave; stata salvata. Torna indietro e copia il testo in una voce nuova.',
   non_membro: 'Il tuo utente non &egrave; ancora attivo: chiedi all\'amministratore del logbook di attivarlo.',
   troppi: 'Troppi tentativi di accesso: aspetta qualche minuto e riprova.',
@@ -231,7 +232,7 @@ async function servi(req, u, nome, via, nPezzi) {
   if (Config.negato(nome)) return html(Pagine.errore('L\'utente "' + Pagine.esc(io.login) + '" non ha accesso a questo logbook'), 403);
   lb = trovaLb(nome); if (!lb) return html(Pagine.errore('Il logbook <b>' + nome.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b> non esiste'), 404);
   /* il tema lo chiede prima di salvare: risponde bene solo se l'archivio condiviso e' raggiungibile */
-  if (p.acmd === 'ClPing') { if (IN_RETE) await Archivio.aggiorna(true).catch(e => { if (e.codice !== 'disco') throw e; }); const r = piano('CLOK\n'); r.headers.set('X-Chi', String(io.id)); return r; }
+  if (p.acmd === 'ClPing') { if (IN_RETE) await Archivio.aggiorna(true).catch(e => { if (e.codice !== 'disco') throw e; }); await struttura(); if (!trovaLb(nome)) return html(Pagine.errore('Il logbook <b>' + nome.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b> non esiste'), 404); const r = piano('CLOK\n'); r.headers.set('X-Chi', String(io.id)); return r; }
   if (p.jcmd === 'Unlock') return piano('');
   if (via === 'cal.html') return html(Pagine.calendario(p));
   if (via === 'elog.rdf') return piano(Pagine.rss(lb, (await carica(lb)).voci.filter(v => !(v.bozza && v.nuova)).sort(perData).reverse().slice(0, 15), u.origin), 'text/xml');
@@ -417,7 +418,7 @@ async function modulo(lb, io, { cmd, id, p }) {
   if (cmd === 'Nuovo' && !p.ignore) { const b = voci.filter(x => x.bozza && x.bozza === io.nome && x.data > Date.now() - 7 * 864e5); if (b.length) return html(Pagine.bozze(lb, b)); }
   const d = { lb: lb.nome, origine: id || 0, data: Date.now(), attr: {}, att: [], testo: lb.testo, ver: '0', tok: gettone(), nuova: true };
   if (cmd === 'Modifica') Object.assign(d, { modifica: id, data: v.data, attr: v.attr, att: v.att, testo: v.testo, nuova: !!v.nuova, ver: String(v.versione || 1) });
-  if (cmd === 'Rispondi') Object.assign(d, { padre: id, attr: Object.assign({}, v.attr, { Subject: /^Re: /.test(v.attr.Subject || '') ? v.attr.Subject : 'Re: ' + (v.attr.Subject || '') }), cita: { autore: v.attr.Author, testo: v.testo } });
+  if (cmd === 'Rispondi') Object.assign(d, { padre: id, pd: v.data, attr: Object.assign({}, v.attr, { Subject: /^Re: /.test(v.attr.Subject || '') ? v.attr.Subject : 'Re: ' + (v.attr.Subject || '') }), cita: { autore: v.attr.Author, testo: v.testo } });
   /* nella copia i collegamenti "12/1" (primo allegato della voce 12) puntano al file: valgono anche se la 12 sparisce */
   if (cmd === 'Duplica') Object.assign(d, { attr: Object.assign({}, v.attr), testo: String(v.testo || '').replace(/(<a\b[^>]*?\bhref=["'])(\d+)\/(\d+)(?=["'])/gi, (t, a, n, k) => { const f = +n === id && (v.att || [])[k - 1]; return f ? `${a}${f.slice(0, 13)}/${encodeURIComponent(f.slice(14)).replace(/'/g, '%27')}` : t; }) });
   if (cmd === 'Nuovo') lb.campi.forEach(c => { if (c.pre) d.attr[c.n] = c.pre; });
@@ -459,6 +460,8 @@ async function invia(lb, io, p, fd, u) {
   const testo = Pulisci(p.Text), attr = {};
   for (const c of lb.campi) attr[c.n] = p[c.n] || '';
   const vecchia = id ? await Archivio.voce(lb.nome, id) : null;
+  /* un campo compilato che nel frattempo ha cambiato nome o e' stato tolto: non deve sparire in silenzio */
+  if (cmd !== 'Salva') { const via = (p.crystalab_campi || '').split('|').filter(n => n && p[n] && !lb.campi.some(c => c.n === n) && !(vecchia && vecchia.attr[n] === p[n])); if (via.length) throw new Guaio('campi_cambiati'); }
   /* i campi che la configurazione non ha piu' restano nella voce */
   if (vecchia) for (const k in vecchia.attr) if (attr[k] === undefined) attr[k] = vecchia.attr[k];
   if (vecchia ? vecchia.attr.Author !== undefined : lb.campi.some(c => c.n === 'Author')) attr.Author = vecchia ? vecchia.attr.Author : io.nome;
@@ -468,7 +471,7 @@ async function invia(lb, io, p, fd, u) {
     if (!IN_RETE && vecchia && p.crystalab_ver !== undefined && p.crystalab_ver !== String(vecchia.versione || 1) && vecchia.gettone !== p.crystalab_tok)
       return html(Pagine.errore('Questa voce &egrave; stata cambiata nel frattempo da un\'altra finestra: le tue modifiche <b>non</b> sono state salvate. Copia il testo, riapri la voce e riprova.'), 404);
     const modificata = !!vecchia && !vecchia.nuova && !p.resubmit;
-    const v = vecchia || { lb: lb.nome, data: Date.now(), padre: +p.reply_to || 0, nuova: true };
+    const v = vecchia || { lb: lb.nome, data: Date.now(), padre: +p.reply_to || 0, nuova: true }; if (!vecchia && v.padre) v.padre_data = +p.crystalab_pd || null;
     Object.assign(v, { attr, testo: cmd === 'Invia' ? collega(testo, id && !p.resubmit ? id : '{{id-voce}}') : testo, versione: (v.versione || 0) + 1, gettone: p.crystalab_tok || '' });
     const tolti = [...new Set((v.att || []).concat([...levati]))].filter(a => !att.includes(a)); v.att = att;
     if (cmd === 'Salva') v.bozza = io.nome; else { delete v.bozza; delete v.nuova; }
@@ -484,7 +487,7 @@ async function invia(lb, io, p, fd, u) {
     try { const l = await Archivio.avvisa(lb.nome, n, modificata) || []; return vai(lb, n + (l.length >= 10 ? '?mail0=' + l.length + '+destinatari' : l.length ? '?' + l.map((x, i) => 'mail' + i + '=' + encodeURIComponent(x)).join('&') : '')); } catch (e) { if (!e.codice) throw e; console.warn('logbook, email:', e.codice, String(e)); return vai(lb, n + '?error=' + (e.codice === 'posta_troppa' ? e.codice : e.codice === 'esito_ignoto' ? 'posta_ignota' : 'posta_ferma')); }
   }
   /* Carica, Anteprima, Aggiorna: si ripresenta il modulo */
-  const d = { lb: lb.nome, origine: id, modifica: id, data: vecchia ? vecchia.data : Date.now(), padre: +p.reply_to || 0, attr, att, testo, ver: p.crystalab_ver || '0', tolti: [...levati].join('|'), tok: p.crystalab_tok || gettone(),
+  const d = { lb: lb.nome, origine: id, modifica: id, data: vecchia ? vecchia.data : Date.now(), padre: +p.reply_to || 0, attr, att, testo, ver: p.crystalab_ver || '0', tolti: [...levati].join('|'), tok: p.crystalab_tok || gettone(), pd: p.crystalab_pd,
     nuova: p.new_entry === '1', anteprima: cmd === 'Anteprima', modificata: p.entry_modified === '1', zitto: !!p.suppress };
   return html(Pagine.modulo(lb, io, Object.assign(d, await allegati([{ lb: lb.nome, att }], true, true))));
 }
@@ -562,6 +565,12 @@ async function elimina(lb, id, p) {
   return html(Pagine.elimina(lb, { una: !!id, voci: ids.map(i => ({ v: mappa.get(i), n: quante(mappa.get(i), mappa) })), prossima: dopo, albero, ultimo: p.lastcmd, dv: (id || albero ? sotto(ids, mappa) : ids).map(i => i + ':' + (mappa.get(i).versione || 1)).join(',') }));
 }
 
+/* le iscrizioni vanno per nome: mentre la pagina era aperta l'elenco puo' essere cambiato, e chi salva puo' non vedere tutti i logbook */
+function iscritto(chi, p) {
+  let visti = []; try { visti = JSON.parse(p.crystalab_lb || '[]'); } catch (e) {}
+  const scelti = Object.keys(p).filter(k => /^sub_lb\d+$/.test(k)).map(k => p[k]);
+  return [...new Set((chi.iscrizioni || []).filter(n => !visti.includes(n)).concat(scelti.filter(n => LOGBOOK.some(l => l.nome === n))))];
+}
 /* ---- importazione, password, utenti, configurazione ---- */
 async function comandi(req, lb, io, p, fd, u) {
   const cmd = p.cmd || '', admin = () => { if (!io.admin) throw new Guaio('solo_admin'); }, cfg = () => Archivio.cfg();
@@ -590,7 +599,7 @@ async function comandi(req, lb, io, p, fd, u) {
   if (cmd === 'Salva' && p.cfgpage && p.config) {
     soloModulo(req); const chi = (await Archivio.utenti()).find(x => x.login === p.config); if (!chi) throw new Guaio('utente_mancante');
     const no = persona(p); if (no) return html(Pagine.errore(no), 404);
-    await Archivio.salvaUtente({ id: chi.id, login: p.new_user_name.trim(), nome: p.new_full_name.trim(), email: p.new_user_email.trim(), attivo: io.admin ? p.active === '1' : chi.attivo, iscrizioni: LOGBOOK.filter((l, i) => p['sub_lb' + i]).map(l => l.nome) });
+    await Archivio.salvaUtente({ id: chi.id, login: p.new_user_name.trim(), nome: p.new_full_name.trim(), email: p.new_user_email.trim(), attivo: io.admin ? p.active === '1' : chi.attivo, iscrizioni: iscritto(chi, p) });
     return vai(lb, '');
   }
   /* ---- da qui solo amministratori ---- */
