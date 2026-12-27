@@ -7,7 +7,14 @@
 /* Prima apertura: accende il motore del logbook (elog-sw.js) e ricarica. Dalla volta dopo questa pagina non si vede piu'. */
 (function () {
   var dillo = function (t) { document.body.textContent = t; };
-  if (!('serviceWorker' in navigator)) { dillo('Questo browser, o questa finestra in incognito, non permette di aprire il logbook. Aprilo in una finestra normale di Chrome, Edge, Firefox o Safari.'); return; }
+  /* il browser non lascia partire il motore (finestre in incognito, browser dentro un'altra app): lo stesso motore gira nella pagina */
+  var inPagina = function (altrimenti) {
+    var s = document.createElement('script'); s.src = '/elog/in-pagina.js'; s.onerror = altrimenti;
+    s.onload = function () { window.logbookInPagina(altrimenti); }; document.head.appendChild(s);
+  };
+  var gia = false; try { gia = sessionStorage.getItem('logbook-in-pagina') === '1'; } catch (e) {}
+  if (gia) { inPagina(function () { try { sessionStorage.removeItem('logbook-in-pagina'); } catch (e) {} dillo('Il logbook non si avvia: controlla la connessione e premi F5.'); }); return; }
+  if (!('serviceWorker' in navigator)) { inPagina(function () { dillo('Questo browser, o questa finestra in incognito, non permette di aprire il logbook. Aprilo in una finestra normale di Chrome, Edge, Firefox o Safari.'); }); return; }
   var fatto = false, vai = function () { if (!fatto) { fatto = true; location.reload(); } };
   navigator.serviceWorker.addEventListener('controllerchange', vai);
   /* un file che non arriva al primo colpo non deve fermare il logbook: si riprova da soli, in tutto quattro volte */
@@ -17,7 +24,7 @@
     /* ricarica forzata (Ctrl+Maiusc+R): il motore c'e' ma questa pagina lo salta: si ricarica una volta */
     var ora = Date.now(), l = []; try { l = JSON.parse(sessionStorage.getItem('logbook-ricarica') || '[]').filter(function (t) { return ora - t < 20000; }); l.push(ora); sessionStorage.setItem('logbook-ricarica', JSON.stringify(l)); } catch (e) { l = [ora]; }
     if (l.length < 5) setTimeout(vai, 1000); else dillo('Il logbook non si avvia. Premi F5, oppure chiudi questa scheda e riaprila.');
-  }).catch(function (e) { dillo(/Security|NotAllowed/.test(e.name) ? 'Il browser blocca i dati di questo sito: permetti i cookie e i dati dei siti per questo indirizzo, poi premi F5.' : 'Il logbook non si avvia: controlla la connessione e premi F5. (' + e.message + ')'); });
+  }).catch(function (e) { inPagina(function () { dillo(/Security|NotAllowed/.test(e.name) ? 'Il browser blocca i dati di questo sito: permetti i cookie e i dati dei siti per questo indirizzo, poi premi F5.' : 'Il logbook non si avvia: controlla la connessione e premi F5. (' + e.message + ')'); }); });
 })();
 </script>
 </body></html>

@@ -2,7 +2,10 @@
 /* Il motore del logbook vive nel browser. Se vengono cancellati i dati del sito mentre una pagina e' aperta, qui si riaccende da solo:
    altrimenti il modulo (anche nome e password) andrebbe al sito, che non sa cosa farne. */
 (function () {
-  var sw = navigator.serviceWorker; if (!sw || window.crystalabMotore) return; window.crystalabMotore = true;
+  /* crystalabSenza: il motore gira nella pagina (in-pagina.js), non c'e' un service worker da riaccendere */
+  var sw = navigator.serviceWorker; if (window.crystalabMotore) return; window.crystalabMotore = true;
+  if (sw && !window.crystalabSenza) sorveglia();
+  function sorveglia() {
   var corsa = null;
   function riaccendi() {
     if (sw.controller) return Promise.resolve();
@@ -18,6 +21,7 @@
     var f = e.target, b = e.submitter; e.preventDefault(); e.stopImmediatePropagation();
     riaccendi().then(function () { if (f.requestSubmit) f.requestSubmit(b || undefined); else f.submit(); }, function () { alert('Il logbook non risponde: controlla la connessione e riprova.'); });
   }, true);
+  }
   /* "Indietro" ripresenta la pagina com'era: se non e' un modulo si ricarica, cosi' e' aggiornata (e dopo Esci non resta leggibile) */
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
